@@ -107,6 +107,8 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
 #frt-cam .cadre{color:#fff;font-size:14px;text-align:center}
 .rappel-infos{margin:0 0 12px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:rgba(93,202,165,.10);font-size:14px;line-height:1.45}
 .rappel-infos .acts{display:flex;gap:8px;margin-top:9px}.rappel-infos .acts button{flex:1;border-radius:10px;padding:10px 6px;font-weight:800;font-size:13.5px;cursor:pointer;border:0}
+.club-ok{margin:0 0 12px;padding:12px 14px;border-radius:12px;border:2px solid var(--mint);background:rgba(93,202,165,.14);font-size:14.5px;line-height:1.45}
+.club-no{margin:0 0 12px;padding:11px 13px;border-radius:12px;border:1px solid var(--saffron);background:rgba(242,181,68,.10);font-size:14px;line-height:1.5}
 .dem-st{display:inline-block;margin-top:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;background:rgba(255,255,255,.08)}
 .foot{font-size:12px;color:var(--dim);text-align:center;margin:22px 0 10px;line-height:1.5}
 .statut{display:inline-block;border-radius:20px;padding:4px 12px;font-size:13px;font-weight:800;background:rgba(242,181,68,.18);color:var(--saffron)}
@@ -181,6 +183,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
   <section id="v-menu" class="hide">
     <div class="qui"><span>👤 <b id="q-nom"></b> · N°<span id="q-num"></span></span><button class="lien" style="margin:0;padding:0" id="b-sortir">Ce n'est pas moi</button></div>
     <div id="z-rappel-cr" class="rappel-cr hide" role="status"></div>
+    <div id="z-club" class="hide"></div>
     <div class="tuiles">
       <button class="tuile" id="t-acces"><i>🎫</i>Mon accès<br>aujourd'hui</button>
       <button class="tuile" id="t-buv"><i>☕</i>Commander<br>à la buvette</button>
@@ -201,7 +204,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
   <p class="foot">Toute demande est confirmée par l'accueil.<br>Hippocrate Co-Studying Club · Bab Saadoun, Tunis</p>
 </main>
 
-<script src="dimanche_regle.js?v=20261129"></script>
+<script src="dimanche_regle.js?v=20261129b"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -330,6 +333,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
     ['z-acces','z-buv','z-recl','z-frt','z-infos','z-dg'].forEach(i=>$(i).classList.add('hide'));
     ['t-acces','t-buv','t-recl','t-frt','t-infos','t-dg'].forEach(t=>$(t).setAttribute('aria-pressed','false'));
     try{ rappelInfos(); }catch(e){}
+    try{ proposerConfirmationClub(); }catch(e){}
   }
   // Reprise de session mémorisée
   (async ()=>{
@@ -401,7 +405,11 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
     if(present){ rendrePresent(present, sortie); return; }
     if(monAbo){
       const lib = LABELS[monAbo.formule] || monAbo.formule;
-      z.innerHTML = '<div class="carte"><label>Mon abonnement</label><div style="font-size:18px;font-weight:800">'+esc(lib)+'</div><div style="color:var(--dim);font-size:13px;margin:2px 0 14px">Du '+esc(monAbo.dateDebut.split('-').reverse().join('/'))+' au '+esc(monAbo.dateFin.split('-').reverse().join('/'))+'</div>'
+      // (22/11/2026) La confirmation d'un abonné n'est possible que depuis le Wi-Fi du club (si le contrôle est activé)
+      const ec = await etatClub();
+      if(ec.verif && !ec.ok){ rendreHorsClub(z, monAbo, lib, ec); return; }
+      z.innerHTML = (ec.verif ? '<div class="club-ok">📍 <b>Wi-Fi du club détecté.</b> Tu peux confirmer ton accès du jour.</div>' : '')
+        + '<div class="carte"><label>Mon abonnement</label><div style="font-size:18px;font-weight:800">'+esc(lib)+'</div><div style="color:var(--dim);font-size:13px;margin:2px 0 14px">Du '+esc(monAbo.dateDebut.split('-').reverse().join('/'))+' au '+esc(monAbo.dateFin.split('-').reverse().join('/'))+'</div>'
         + (estResid(monAbo) ? '<p class="sub" style="margin:-6px 0 12px">☕💧 Votre eau et votre café offerts se choisissent juste après.</p>' : '')
         + '<button class="btn mint" id="b-pres">✓ Confirmer ma présence aujourd\'hui</button></div>';
       $('b-pres').addEventListener('click', ()=>confirmerPresence(monAbo, lib));
@@ -411,16 +419,22 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
     rendreFormules();
   }
 
-  async function confirmerPresence(abo, lib){
-    const b = $('b-pres'); b.disabled = true; b.textContent = 'Envoi…';
+  async function confirmerPresence(abo, lib, bouton){
+    const b = bouton || $('b-pres'); b.disabled = true; b.textContent = 'Vérification…';
+    const ec = await etatClub(true);
+    if(ec.verif && !ec.ok){ b.disabled = false; b.textContent = '✓ Confirmer ma présence aujourd\'hui'; alert("Tu n'es pas connecté(e) au Wi-Fi du club (Aphrodite, Zeus ou Dionysos). Connecte-toi puis réessaie, ou passe à la borne."); return; }
+    b.textContent = 'Envoi…';
     const T = auj(), h = heure(), nom = nomComplet();
     const entry = { rang:0, type:'acces', num:Number(moi.n), nom, etab:moi.e||'—', cycle:moi.c||'—', date:T,
       formule:abo.formule, label:lib+' (Confirmé en ligne)', prix:0, delta:0, montant:0, montantPaye:0, soldeRestant:0,
       echeance:'', credit:false, poste:'ETU-EN-LIGNE', heure:h, date2:T, membres:null, absents:null, cancelled:false, cancelMotif:'', cancelTime:'', modifLog:[],
-      forceOverride:false, aboId:abo.id, aboInfo:abo.formule+' · '+abo.dateDebut+' → '+abo.dateFin, confirmeParEtudiant:true, enLigne:true };
+      forceOverride:false, aboId:abo.id, aboInfo:abo.formule+' · '+abo.dateDebut+' → '+abo.dateFin, confirmeParEtudiant:true, enLigne:true,
+      lieu: ec.verif ? 'wifi_club' : 'non_verifie' };
     try{
       await pret();
       await Promise.all([ db.ref('journal_etudiant_auto/'+T+'/'+Date.now()+'_'+moi.n).set(entry), db.ref('presents/'+T+'/'+moi.n).set({ nom, heure:h, ts:Date.now() }) ]);
+      try{ const zc = $('z-club'); zc.classList.add('hide'); zc.innerHTML = ''; }catch(e){}
+      $('z-acces').classList.remove('hide');
       rendrePresent({ heure:h }, null, '✓ Présence confirmée à '+h+'.<br>Bonne séance de travail, '+esc(cap(moi.p))+' !');
     }catch(e){ b.disabled = false; b.textContent = '✓ Confirmer ma présence aujourd\'hui'; alert("L'envoi a échoué. Vérifiez Internet et réessayez."); }
   }
@@ -592,8 +606,9 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
     const T = auj(), hr = choixF.col==='HORAIRE' ? nbH : 0;
     const d = { id:'dem_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), num:Number(moi.n), nom:nomComplet(), etab:moi.e||'—',
       formule:choixF.col, label: hr ? hr+'h' : choixF.label, prix: hr ? Math.round(hr*choixF.prix*1000)/1000 : choixF.prix, paiement:payA, typeAcces:typeA, membres,
-      heure:heure(), date:T, statut:'en_attente', source:'en_ligne' };
+      heure:heure(), date:T, statut:'en_attente', source:'en_ligne', ts:Date.now() };
     if(hr) d.nbHeures = hr;
+    try{ const ec = await etatClub(); d.lieu = !ec.verif ? 'non_verifie' : (ec.ok ? 'wifi_club' : 'hors_club'); }catch(e){}
     try{ await pret(); await db.ref('demandes_acces/'+d.id).set(d); suivreDemande(d); }
     catch(e){ b.disabled = false; b.textContent = 'Envoyer ma demande'; erreur('e-acc', "L'envoi a échoué. Vérifiez Internet et réessayez."); }
   }
@@ -818,7 +833,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
   function dgBadge(f, c){
     if(!c.actif && !DG_TEST) return '⏸️ En pause cette semaine';
     if(DG_TEST) return '🧪 Mode essai';
-    if(f.ouverte) return '🟢 C\'est maintenant, jusqu\'à '+c.fin+' h !';
+    if(f.ouverte) return '🟢 C\'est maintenant, jusqu\'à '+Math.floor(c.fin)+' h'+(c.fin%1 ? ' '+String(Math.round(c.fin%1*60)).padStart(2,'0') : '')+' !';
     if(f.avant) return '⏰ Aujourd\'hui à '+c.debut+' h';
     return '📅 Prochain : dimanche à '+c.debut+' h';
   }
@@ -857,7 +872,14 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
     const moiJoue = etat && etat.joueurs && etat.joueurs[moi.n];
     let jeu = '';
     if(note) jeu += note;
-    if(moiJoue){
+    const rejouable = ouverte && DG.peutRejouer(c, moiJoue, T);
+    if(rejouable){
+      const { caps } = DG.alloc(P, c), d = DG.dispo(DG.libere(caps, f.minutes, c), (etat||{}).gagnes);
+      const reste = DG.TOUS.reduce((s2,k)=>s2 + d[k], 0);
+      jeu += '<div class="dg-msg dg-gagne">🍀 <b>Seconde chance exceptionnelle !</b><br><small>Vous avez perdu tout à l\'heure : retentez le coup une fois, dans la limite des lots restants.</small></div>'
+        + dgRouleaux(['🎟️','🎰','🎟️'], false)+'<div class="sub" style="text-align:center;margin:6px 0 10px">'+(reste>0 ? '🎁 Lots encore en jeu : <b>'+reste+'</b>' : 'Tous les lots sont partis pour le moment.')+'</div>'
+        + '<div class="err" id="e-dg"></div><button class="btn" id="b-dg">🍀 Retenter ma chance</button>';
+    } else if(moiJoue){
       const r = moiJoue;
       jeu += r.res==='perdu'
         ? dgRouleaux(['🍀','☀️','⏱️'], false)+'<div class="dg-msg">Pas de chance cette fois… <b>Retentez dimanche prochain !</b></div>'
@@ -891,9 +913,11 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
       const nom = cap(moi.p)+' '+String(moi.f||'').toUpperCase();
       const r = await db.ref(dgN('dimanche_gagnant')+'/'+T).transaction(e=>{
         e = e || {}; e.joueurs = e.joueurs || {}; e.gagnes = e.gagnes || {};
-        if(e.joueurs[moi.n]) return;                      // déjà joué : on ne change rien
+        const ancien = e.joueurs[moi.n];
+        if(ancien && !DG.peutRejouer(c, ancien, T)) return;   // déjà joué (ou seconde chance déjà utilisée) : on ne change rien
         const t = DG.tirage(e, P, f.minutes, c);
         const j = { res:t.res, ts:now, nom };
+        if(ancien){ j.rejoue = true; j.essai1 = { res:ancien.res, ts:ancien.ts }; }
         if(t.res !== 'perdu'){ j.v = t.v || ''; j.code = DG.code(); e.gagnes[t.res] = (e.gagnes[t.res]||0) + 1; }
         e.joueurs[moi.n] = j; e.maj = now; e.P = P;
         return e;
@@ -1087,6 +1111,64 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
       return '<div class="carte"><div style="font-size:13px;color:var(--dim)">'+(d.length===3?d[2]+'/'+d[1]:'')+' '+esc(dm.heure||'')+'</div>'
         + '<div style="font-size:14px;margin-top:4px">'+Object.keys(dm.champs||{}).map(k=>esc(NOMS[k]||k)).join(' · ')+'</div>'
         + '<span class="dem-st">'+(MAJ_ST[dm.statut]||MAJ_ST.nouvelle)+'</span></div>'; }).join('');
+  }
+
+  // ══ (22/11/2026) PRÉSENCE AU CLUB PAR LE WI-FI ══
+  // Une page web ne lit pas le nom du Wi-Fi : on compare l'adresse Internet du téléphone à celles du club
+  // (config_app/wifi_club, publiées par le PC accueil et complétées par l'administrateur).
+  // Tant que le contrôle n'est pas activé dans l'application, rien ne change (verif:false).
+  let CLUB = null, IPC = null;
+  async function lireClub(force){
+    if(!force && CLUB && Date.now()-CLUB.t < 60000) return CLUB;
+    let v = null; try{ v = await lire('config_app/wifi_club'); }catch(e){}
+    CLUB = { t:Date.now(), actif:!!(v && v.actif), ips:Object.values((v && v.ips) || {}).map(x=>x && String(x.ip||'').trim()).filter(Boolean) };
+    return CLUB;
+  }
+  async function monIp(force){
+    if(!force && IPC && Date.now()-IPC.t < 60000) return IPC.ip;
+    const essais = [
+      ()=>fetch('https://api.ipify.org?format=json', { cache:'no-store' }).then(r=>r.json()).then(j=>j && j.ip),
+      ()=>fetch('https://1.1.1.1/cdn-cgi/trace', { cache:'no-store' }).then(r=>r.text()).then(t=>(String(t).match(/ip=([^\n]+)/)||[])[1])
+    ];
+    for(const f of essais){ try{ const ip = await Promise.race([ f(), new Promise((_,k)=>setTimeout(()=>k(new Error('délai')),6000)) ]); if(ip){ IPC = { t:Date.now(), ip:String(ip).trim() }; return IPC.ip; } }catch(e){} }
+    return null;
+  }
+  async function etatClub(force){
+    const c = await lireClub(force); if(!c.actif || !c.ips.length) return { verif:false, ok:true };
+    const ip = await monIp(force); return { verif:true, ok:!!ip && c.ips.includes(ip), ip };
+  }
+  function rendreHorsClub(z, abo, lib, ec){
+    z.innerHTML = '<div class="club-no">📶 <b>Tu n\'es pas sur le Wi-Fi du club.</b><br>Ton accès d\'abonné se confirme sur place : connecte-toi au Wi-Fi <b>Aphrodite</b>, <b>Zeus</b> ou <b>Dionysos</b> (mot de passe affiché au club), puis appuie sur « Réessayer ».'
+      + '<br><small style="color:var(--dim)">Tu peux aussi scanner ton QR code à la borne.'+(ec && ec.ip ? ' · adresse : '+esc(ec.ip) : '')+'</small></div>'
+      + '<button class="btn mint" id="b-reessai">↻ Réessayer</button>';
+    $('b-reessai').addEventListener('click', async ()=>{ const b = $('b-reessai'); b.disabled = true; b.textContent = 'Vérification…'; IPC = null; await lireClub(true); ouvrirAcces(); });
+  }
+  // Bannière « simple message » à l'ouverture de l'espace : abonné, sur le Wi-Fi du club, pas encore confirmé
+  async function proposerConfirmationClub(){
+    const zc = $('z-club'); if(!zc || !moi) return; const g = gen, T = auj();
+    zc.classList.add('hide'); zc.innerHTML = '';
+    try{
+      const ec = await etatClub(); if(!ec.verif || !ec.ok) return;
+      const [present, abos] = await Promise.all([ lire('presents/'+T+'/'+moi.n), lire('abonnements_ld') ]);
+      if(g!==gen || present) return;
+      const abo = Object.values(abos||{}).find(a=>a && Number(a.num)===Number(moi.n) && !a.cloture && a.dateDebut<=T && a.dateFin>=T); if(!abo) return;
+      const lib = LABELS[abo.formule] || abo.formule;
+      zc.className = 'club-ok';
+      zc.innerHTML = '📍 <b>Tu es au club, '+esc(cap(moi.p))+' !</b> Confirme ton accès du jour ('+esc(lib)+') en un geste :'
+        + '<button class="btn mint" id="b-club-conf" style="margin-top:10px">✓ Confirmer mon accès du jour</button>';
+      $('b-club-conf').addEventListener('click', ()=>{ aboJour = abo; activerTuile('t-acces'); confirmerPresence(abo, lib, $('b-club-conf')); });
+    }catch(e){}
+  }
+  // Page de test pour l'administrateur : espace.html?wifi → adresse de ce téléphone, reconnue ou non
+  if(/[?&]wifi\b/.test(location.search)){
+    (async ()=>{
+      const box = document.createElement('div'); box.className = 'carte'; box.style.margin = '12px auto'; box.style.maxWidth = '480px';
+      box.innerHTML = '📶 Test du Wi-Fi… '; document.querySelector('main').prepend(box);
+      const [c, ip] = await Promise.all([ lireClub(true), monIp(true) ]);
+      box.innerHTML = '<label>Test Wi-Fi du club</label><div style="font-size:15px;line-height:1.6">Adresse Internet de ce téléphone : <b style="font-family:ui-monospace,Menlo,monospace">'+esc(ip||'introuvable')+'</b><br>'
+        + (c.ips.includes(ip) ? '✅ Reconnue comme adresse du club.' : '❌ Pas encore enregistrée : ajoutez-la dans l\'application (📶 Wi-Fi club).')
+        + '<br><small style="color:var(--dim)">Contrôle '+(c.actif?'activé':'désactivé')+' · '+c.ips.length+' adresse(s) enregistrée(s)</small></div>';
+    })();
   }
 
   function rendreMenuOuCharger(){ if(CAT && CAT.length) rendreMenu(); else { CAT = null; ouvrirBuvette(); } }
