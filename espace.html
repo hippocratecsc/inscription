@@ -204,7 +204,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
   <p class="foot">Toute demande est confirmée par l'accueil.<br>Hippocrate Co-Studying Club · Bab Saadoun, Tunis</p>
 </main>
 
-<script src="dimanche_regle.js?v=20261129b"></script>
+<script src="dimanche_regle.js?v=20261129"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -833,7 +833,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
   function dgBadge(f, c){
     if(!c.actif && !DG_TEST) return '⏸️ En pause cette semaine';
     if(DG_TEST) return '🧪 Mode essai';
-    if(f.ouverte) return '🟢 C\'est maintenant, jusqu\'à '+Math.floor(c.fin)+' h'+(c.fin%1 ? ' '+String(Math.round(c.fin%1*60)).padStart(2,'0') : '')+' !';
+    if(f.ouverte) return '🟢 C\'est maintenant, jusqu\'à '+c.fin+' h !';
     if(f.avant) return '⏰ Aujourd\'hui à '+c.debut+' h';
     return '📅 Prochain : dimanche à '+c.debut+' h';
   }
@@ -872,14 +872,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
     const moiJoue = etat && etat.joueurs && etat.joueurs[moi.n];
     let jeu = '';
     if(note) jeu += note;
-    const rejouable = ouverte && DG.peutRejouer(c, moiJoue, T);
-    if(rejouable){
-      const { caps } = DG.alloc(P, c), d = DG.dispo(DG.libere(caps, f.minutes, c), (etat||{}).gagnes);
-      const reste = DG.TOUS.reduce((s2,k)=>s2 + d[k], 0);
-      jeu += '<div class="dg-msg dg-gagne">🍀 <b>Seconde chance exceptionnelle !</b><br><small>Vous avez perdu tout à l\'heure : retentez le coup une fois, dans la limite des lots restants.</small></div>'
-        + dgRouleaux(['🎟️','🎰','🎟️'], false)+'<div class="sub" style="text-align:center;margin:6px 0 10px">'+(reste>0 ? '🎁 Lots encore en jeu : <b>'+reste+'</b>' : 'Tous les lots sont partis pour le moment.')+'</div>'
-        + '<div class="err" id="e-dg"></div><button class="btn" id="b-dg">🍀 Retenter ma chance</button>';
-    } else if(moiJoue){
+    if(moiJoue){
       const r = moiJoue;
       jeu += r.res==='perdu'
         ? dgRouleaux(['🍀','☀️','⏱️'], false)+'<div class="dg-msg">Pas de chance cette fois… <b>Retentez dimanche prochain !</b></div>'
@@ -913,11 +906,9 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
       const nom = cap(moi.p)+' '+String(moi.f||'').toUpperCase();
       const r = await db.ref(dgN('dimanche_gagnant')+'/'+T).transaction(e=>{
         e = e || {}; e.joueurs = e.joueurs || {}; e.gagnes = e.gagnes || {};
-        const ancien = e.joueurs[moi.n];
-        if(ancien && !DG.peutRejouer(c, ancien, T)) return;   // déjà joué (ou seconde chance déjà utilisée) : on ne change rien
+        if(e.joueurs[moi.n]) return;                      // déjà joué : on ne change rien
         const t = DG.tirage(e, P, f.minutes, c);
         const j = { res:t.res, ts:now, nom };
-        if(ancien){ j.rejoue = true; j.essai1 = { res:ancien.res, ts:ancien.ts }; }
         if(t.res !== 'perdu'){ j.v = t.v || ''; j.code = DG.code(); e.gagnes[t.res] = (e.gagnes[t.res]||0) + 1; }
         e.joueurs[moi.n] = j; e.maj = now; e.P = P;
         return e;
