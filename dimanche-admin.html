@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Dimanche gagnant — administration</title>
+<style>
+:root{--ink:#0E4A55;--cream:#F6F1E4;--saffron:#F2B544;--coral:#E8664A;--mint:#2EC4B6;--line:#E3DAC3}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--cream);color:#14282C}
+header{background:var(--ink);color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:20px}header .opt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.carte{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.carte h2{margin:0 0 10px;font-size:17px;color:var(--ink)}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--cream);border-radius:12px;padding:10px 12px}.kpi b{display:block;font-size:24px;color:var(--ink)}.kpi span{font-size:12.5px;color:#55666A}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{font-size:12px;text-transform:uppercase;color:#55666A;letter-spacing:.5px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:#fff;padding:7px 12px;font-weight:700}
+button.sec{background:#fff;color:var(--ink)}button.ok{background:var(--mint);border-color:var(--mint);color:#0B3A45}
+input,select{font:inherit;padding:7px 9px;border:1px solid #C9BFA6;border-radius:9px;background:#fff}
+.interr{display:flex;align-items:center;gap:12px;font-weight:800;font-size:16px}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+.on{background:#D7F5F1;color:#0B6B60}.off{background:#FBE0D9;color:#A93D25}.ut{background:#E6E6E6;color:#555}.au{background:#FFF0CF;color:#8A5A16}
+.mx{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.mx label{font-size:13px;color:#55666A;display:block}.mx input{width:100%}
+#gate{max-width:360px;margin:80px auto;text-align:center}#gate input{width:100%;font-size:20px;text-align:center;letter-spacing:3px;margin:10px 0}
+.err{color:#A93D25;font-weight:700;min-height:20px}.dim{color:#55666A;font-size:13px}
+.hide{display:none}
+.mode td:first-child{font-weight:700;white-space:nowrap}
+</style></head><body>
+<div id="gate"><h1>🎰 Dimanche gagnant</h1><p class="dim">Page réservée à l'administration d'Hippocrate.</p>
+  <input id="g-code" type="password" placeholder="Code d'accès" autocomplete="off"><div class="err" id="g-err"></div><button id="g-ok" style="width:100%">Entrer</button></div>
+<div id="app" class="hide">
+<header><h1>🎰 Dimanche gagnant — administration</h1>
+  <div class="opt"><label>Jour <input type="date" id="j-date"></label><label><input type="checkbox" id="j-test"> mode essai</label></div></header>
+<main>
+  <div class="carte"><h2>Réglages</h2>
+    <div class="interr"><span id="r-etat" class="badge">…</span><button id="r-bascule">…</button><span class="dim">Chaque dimanche de <b id="r-h"></b> — les réglages valent pour les dimanches suivants.</span></div>
+    <div style="margin-top:12px" class="mx">
+      <div><label>Lots pour … présents</label><select id="r-frac"><option value="2">1 pour 2</option><option value="3">1 pour 3</option><option value="4">1 pour 4</option><option value="5">1 pour 5</option></select></div>
+      <div><label>2 h offertes (max)</label><input type="number" min="0" id="m-h2"></div>
+      <div><label>Journées offertes (max)</label><input type="number" min="0" id="m-jr"></div>
+      <div><label>Semaines −50 % (max)</label><input type="number" min="0" id="m-sem"></div>
+      <div><label>Flexi 7 −40 % (max)</label><input type="number" min="0" max="1" id="m-f7"></div>
+      <div><label>Flexi 14 −40 % (max)</label><input type="number" min="0" max="1" id="m-f14"></div>
+      <div><label>Mois JC −30 % (max)</label><input type="number" min="0" max="1" id="m-mois"></div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button id="r-save">Enregistrer les réglages</button><span class="dim" id="r-msg"></span></div>
+  </div>
+  <div class="carte"><h2>En direct — <span id="l-jour"></span></h2>
+    <div class="grille" id="l-kpi"></div>
+    <table style="margin-top:12px"><thead><tr><th>Lot</th><th class="n">Max</th><th class="n">Débloqués</th><th class="n">Libérés à cette heure</th><th class="n">Gagnés</th><th class="n">Valeur offerte</th></tr></thead><tbody id="l-tab"></tbody></table>
+  </div>
+  <div class="carte"><h2>Gagnants du jour</h2><table><thead><tr><th>Heure</th><th>Code</th><th>N°</th><th>Nom</th><th>Lot</th><th>État</th><th></th></tr></thead><tbody id="g-tab"></tbody></table></div>
+  <div class="carte"><h2>Retrouver un lot (tous les dimanches)</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="c-q" placeholder="Code DG-… ou N° d'inscription" style="flex:1;min-width:220px"><button id="c-go">Chercher</button></div>
+    <table style="margin-top:10px"><tbody id="c-tab"></tbody></table></div>
+  <div class="carte mode"><h2>À l'accueil : appliquer un lot (en attendant l'intégration à l'application)</h2>
+    <table><tbody>
+      <tr><td>2 h offertes</td><td>Accès 2 h en <b>Gratuité totale</b>. S'il veut la journée : JC ou DJ avec <b>Delta monnaie −4</b> (il paie la différence).</td></tr>
+      <tr><td>Journée offerte</td><td>JC ou DJ <b>comme indiqué sur le lot</b>, en <b>Gratuité totale</b>.</td></tr>
+      <tr><td>Semaine −50 %</td><td>Semaine JC : <b>Delta −24,5</b> · Semaine DJ : <b>Delta −21</b>.</td></tr>
+      <tr><td>Flexi 7 / Flexi 14 −40 %</td><td>Flexi 7 : <b>Delta −22,4</b> · Flexi 14 : <b>Delta −39,2</b>.</td></tr>
+      <tr><td>Mois JC −30 %</td><td><b>Delta −54</b> (il paie 126). Fidélité doublée : 25,2 DT de crédit coffee shop au total (vérifier et compléter à la main).</td></tr>
+    </tbody></table>
+    <p class="dim">Puis cliquez « ✓ Utilisé » ci-dessus. Un lot utilisé ne peut plus servir. Les lots gratuits ne donnent ni crédit fidélité ni journée au cumul.</p></div>
+</main></div>
+<script src="dimanche_regle.js?v=20261129"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script>
+(function(){
+  const CONFIG = { apiKey:"AIzaSyD1UAodYE2HzrwvNiCS005bpcmuxlplBRw", authDomain:"hippocrate-dk.firebaseapp.com", databaseURL:"https://hippocrate-dk-default-rtdb.firebaseio.com",
+    projectId:"hippocrate-dk", storageBucket:"hippocrate-dk.firebasestorage.app", messagingSenderId:"128544353242", appId:"1:128544353242:web:908fb41ed08533afc82ee3" };
+  const EMPREINTE = '393f5ca19a5f618a086a69eb4136c6091a3a58da083af5c66b96b6cac377628d';
+  const D = window.HippoDG, $ = id=>document.getElementById(id);
+  const esc = v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const VAL = { h2:()=>4, jr:v=>v==='DJ'?7:9, sem:v=>v==='DJ'?21:24.5, f7:()=>22.4, f14:()=>39.2, mois:()=>66.6 };
+  const fmt = n=>(Math.round(n*10)/10).toLocaleString('fr-FR')+' DT';
+  let db = null, cfgB = null, ecoutes = [], donnees = {};
+  async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+  async function entrer(code){ if(await sha('hcc-dg-admin|'+String(code||'').trim().toUpperCase()) !== EMPREINTE){ $('g-err').textContent = 'Code incorrect.'; return; }
+    try{ sessionStorage.setItem('hcc_dg_admin', '1'); }catch(e){} $('gate').classList.add('hide'); $('app').classList.remove('hide'); demarrer(); }
+  $('g-ok').addEventListener('click', ()=>entrer($('g-code').value)); $('g-code').addEventListener('keydown', e=>{ if(e.key==='Enter') entrer($('g-code').value); });
+  function initFB(){ if(!firebase.apps.length) firebase.initializeApp(CONFIG); return firebase.auth().signInAnonymously().catch(()=>{}).then(()=>{ db = firebase.database(); }); }
+  const N = k=>k + ($('j-test').checked ? '_test' : '');
+  async function demarrer(){
+    $('j-date').value = D.dateLoc(Date.now());
+    await initFB();
+    db.ref('dimanche_gagnant_config').on('value', s=>{ cfgB = s.val(); rendreCfg(); rendre(); });
+    db.ref('abonnements_ld').once('value').then(s=>{ donnees.abos = s.val(); rendre(); });
+    ['j-date','j-test'].forEach(i=>$(i).addEventListener('change', ecouter)); ecouter();
+    setInterval(rendre, 30000);
+  }
+  function ecouter(){
+    ecoutes.forEach(r=>r.off()); ecoutes = []; const T = $('j-date').value;
+    const on = (p, k)=>{ const r = db.ref(p); r.on('value', s=>{ donnees[k] = s.val(); rendre(); }); ecoutes.push(r); };
+    on('presents/'+T, 'pres'); on('sorties/'+T, 'sort'); on(N('dimanche_gagnant')+'/'+T, 'etat');
+    const r = db.ref(N('dimanche_gagnant_lots')).orderByChild('date').equalTo(T); r.on('value', s=>{ donnees.lots = s.val(); rendre(); }); ecoutes.push(r);
+  }
+  function rendreCfg(){
+    const c = D.cfg(cfgB);
+    $('r-etat').textContent = c.actif ? 'ACTIVE' : 'EN PAUSE'; $('r-etat').className = 'badge '+(c.actif?'on':'off');
+    $('r-bascule').textContent = c.actif ? '⏸️ Mettre en pause' : '▶️ Activer'; $('r-h').textContent = c.debut+' h à '+c.fin+' h';
+    $('r-frac').value = String(c.fraction); D.TOUS.forEach(k=>$('m-'+k).value = c.max[k]);
+  }
+  $('r-bascule').addEventListener('click', ()=>{ const c = D.cfg(cfgB); db.ref('dimanche_gagnant_config/actif').set(!c.actif); });
+  $('r-save').addEventListener('click', ()=>{ const max = {}; D.TOUS.forEach(k=>max[k] = Math.max(0, Math.floor(Number($('m-'+k).value)||0)));
+    db.ref('dimanche_gagnant_config').update({ fraction:Number($('r-frac').value), max, majLe:new Date().toISOString() }).then(()=>{ $('r-msg').textContent = '✓ Enregistré'; setTimeout(()=>$('r-msg').textContent='', 3000); }); });
+  function rendre(){
+    if(!db) return; const T = $('j-date').value, c = D.cfg(cfgB);
+    const elig = D.eligibles(donnees.pres, donnees.sort, donnees.abos, T), P = elig.length, etat = donnees.etat || {};
+    const { N:Nl, caps } = D.alloc(P, c);
+    const now = Date.now(), f = D.fenetre(now, c), auj = D.dateLoc(now)===T;
+    const min = auj ? (f.apres ? 999 : f.minutes) : 999, rel = D.libere(caps, min, c), g = etat.gagnes || {};
+    const joueurs = Object.values(etat.joueurs || {}), gagnants = joueurs.filter(j=>j.res!=='perdu');
+    const lots = Object.values(donnees.lots || {});
+    const valeur = gagnants.reduce((s,j)=>s + (VAL[j.res] ? VAL[j.res](j.v) : 0), 0);
+    $('l-jour').textContent = T.split('-').reverse().join('/') + (auj ? (f.ouverte ? ' · 🟢 machine ouverte' : f.avant ? ' · ouvre à '+c.debut+' h' : f.apres ? ' · terminé' : '') : '');
+    const kp = [['Présents éligibles', P], ['Lots en jeu (1/'+c.fraction+')', Nl], ['Joueurs', joueurs.length], ['Gagnants', gagnants.length], ['Perdus', joueurs.length - gagnants.length], ['Lots utilisés', lots.filter(l=>l.utilise).length+' / '+lots.length], ['Valeur offerte', fmt(valeur)]];
+    $('l-kpi').innerHTML = kp.map(([a,b])=>'<div class="kpi"><b>'+esc(b)+'</b><span>'+esc(a)+'</span></div>').join('');
+    $('l-tab').innerHTML = D.TOUS.map(k=>{ const vk = joueurs.filter(j=>j.res===k).reduce((s,j)=>s + VAL[k](j.v), 0);
+      return '<tr><td>'+esc(D.LOTS[k].nom)+'</td><td class="n">'+c.max[k]+'</td><td class="n">'+caps[k]+'</td><td class="n">'+rel[k]+'</td><td class="n"><b>'+(g[k]||0)+'</b></td><td class="n">'+fmt(vk)+'</td></tr>'; }).join('');
+    const parCode = {}; lots.forEach(l=>parCode[l.code] = l);
+    const lignes = Object.entries(etat.joueurs || {}).filter(([n,j])=>j.res!=='perdu').sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
+    $('g-tab').innerHTML = lignes.length ? lignes.map(([n,j])=>ligneLot(Object.assign({ code:j.code, num:n, nom:j.nom, cat:j.res, v:j.v, ts:j.ts }, parCode[j.code] || {}), !parCode[j.code])).join('') : '<tr><td colspan="7" class="dim">Aucun gagnant pour l\'instant.</td></tr>';
+    brancher($('g-tab'));
+  }
+  function ligneLot(l, manquant){
+    const h = l.ts ? new Date(l.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : '';
+    return '<tr><td>'+esc(h)+'</td><td><b>'+esc(l.code)+'</b></td><td>'+esc(l.num)+'</td><td>'+esc(l.nom)+'</td><td>'+esc(D.nomLot(l.cat, l.v))+'</td>'
+      + '<td>'+(l.utilise ? '<span class="badge ut">✓ Utilisé '+esc(l.utiliseLe ? new Date(l.utiliseLe).toLocaleDateString('fr-FR') : '')+'</span>' : '<span class="badge au">À utiliser</span>')+'</td>'
+      + '<td>'+(manquant ? '<button class="sec" data-repare="'+esc(l.code)+'" data-l=\''+esc(JSON.stringify(l))+'\'>Réparer</button>' : l.utilise ? '<button class="sec" data-annule="'+esc(l.code)+'">Annuler</button>' : '<button class="ok" data-utilise="'+esc(l.code)+'">✓ Utilisé</button>')+'</td></tr>';
+  }
+  function brancher(z){
+    z.querySelectorAll('[data-utilise]').forEach(b=>b.addEventListener('click', ()=>{ if(confirm('Marquer le lot '+b.dataset.utilise+' comme utilisé ?')) db.ref(N('dimanche_gagnant_lots')+'/'+b.dataset.utilise).update({ utilise:true, utiliseLe:Date.now() }).then(chercherSiBesoin); }));
+    z.querySelectorAll('[data-annule]').forEach(b=>b.addEventListener('click', ()=>{ if(confirm('Remettre le lot '+b.dataset.annule+' « à utiliser » ?')) db.ref(N('dimanche_gagnant_lots')+'/'+b.dataset.annule).update({ utilise:false, utiliseLe:null }).then(chercherSiBesoin); }));
+    z.querySelectorAll('[data-repare]').forEach(b=>b.addEventListener('click', ()=>{ const l = JSON.parse(b.dataset.l); db.ref(N('dimanche_gagnant_lots')+'/'+l.code).set({ code:l.code, num:Number(l.num), nom:l.nom||'', cat:l.cat, v:l.v||'', date:$('j-date').value, ts:l.ts||Date.now(), utilise:false }); }));
+  }
+  let derniereQ = '';
+  async function chercher(){
+    const q = $('c-q').value.trim().toUpperCase(); derniereQ = q; if(!q) return;
+    const z = $('c-tab'); z.innerHTML = '<tr><td class="dim">Recherche…</td></tr>';
+    let res = [];
+    if(/^\d+$/.test(q)){ const s = await db.ref(N('dimanche_gagnant_lots')).orderByChild('num').equalTo(Number(q)).once('value'); res = Object.values(s.val()||{}); }
+    else { const s = await db.ref(N('dimanche_gagnant_lots')+'/'+(q.startsWith('DG-') ? q : 'DG-'+q)).once('value'); if(s.val()) res = [s.val()]; }
+    res.sort((a,b)=>(b.ts||0)-(a.ts||0));
+    z.innerHTML = res.length ? res.map(l=>ligneLot(l).replace('<td>'+esc(l.ts ? new Date(l.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : '')+'</td>', '<td>'+esc(String(l.date||'').split('-').reverse().join('/'))+'</td>')).join('') : '<tr><td class="dim">Aucun lot trouvé.</td></tr>';
+    brancher(z);
+  }
+  function chercherSiBesoin(){ if(derniereQ) chercher(); }
+  $('c-go').addEventListener('click', chercher); $('c-q').addEventListener('keydown', e=>{ if(e.key==='Enter') chercher(); });
+  const go = ()=>{ try{ if(sessionStorage.getItem('hcc_dg_admin')==='1'){ $('gate').classList.add('hide'); $('app').classList.remove('hide'); demarrer(); } }catch(e){} };
+  if(typeof firebase==='undefined'){ const base='https://cdn.jsdelivr.net/npm/firebase@9.23.0/'; const ch = src=>new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=ko; document.head.appendChild(s); });
+    ch(base+'firebase-app-compat.js').then(()=>Promise.all([ch(base+'firebase-database-compat.js'),ch(base+'firebase-auth-compat.js')])).then(go).catch(()=>{}); } else go();
+})();
+</script></body></html>

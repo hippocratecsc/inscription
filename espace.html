@@ -38,6 +38,23 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 .tuile-l i{display:inline;font-size:22px;margin:0}
 .rappel-cr{margin:0 0 12px;padding:11px 13px;border-radius:12px;border:2px solid var(--saffron);background:rgba(242,181,68,.12);color:var(--cream);font-size:14px;line-height:1.45;animation:crBlink 1.6s ease-in-out infinite}.rappel-cr b{color:var(--saffron)}@keyframes crBlink{50%{background:rgba(242,181,68,.32)}}@media (prefers-reduced-motion:reduce){.rappel-cr{animation:none}}.pay button[disabled]{opacity:.4;cursor:not-allowed}
 .tuile-l[aria-pressed="true"]{background:rgba(242,181,68,.22);border-color:var(--saffron)}
+.tuile-dg{background:linear-gradient(90deg,rgba(232,102,74,.22),rgba(242,181,68,.22));border-color:rgba(242,181,68,.55)}
+.dg-tete{display:flex;align-items:center;gap:12px;margin-bottom:10px}.dg-ico{font-size:34px}
+.dg-badge{display:inline-block;background:#E8664A;color:#fff;font-weight:800;font-size:12.5px;border-radius:999px;padding:5px 12px;margin:0 0 10px}
+.dg-et{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.dg-et i{font-style:normal;font-size:20px;line-height:1.2}
+.dg-et b{display:block;font-size:14.5px}.dg-et small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
+.dg-lot{cursor:default}
+.dg-machine{display:flex;gap:8px;justify-content:center;margin:12px 0 8px;padding:12px;border-radius:16px;background:linear-gradient(180deg,#F2B544,#D9962A);border:3px solid #14282C}
+.dg-r{width:72px;height:72px;overflow:hidden;border-radius:12px;background:#F6F1E4;border:2px solid #14282C;position:relative}
+.dg-bande span{display:flex;width:72px;height:72px;align-items:center;justify-content:center;font-size:40px}
+.dg-machine.tourne .dg-bande{animation:dgRoule .45s linear infinite;filter:blur(1px)}
+@keyframes dgRoule{from{transform:translateY(0)}to{transform:translateY(-504px)}}
+.dg-msg{text-align:center;font-size:15px;margin:6px 0 4px;line-height:1.45}.dg-msg small{color:var(--dim);font-size:12.5px}
+.dg-gagne{background:rgba(242,181,68,.15);border:1px solid var(--saffron);border-radius:12px;padding:10px}
+.dg-lotg{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.dg-lotg b{font-size:14px}.dg-lotg small{display:block;color:var(--dim);font-size:12px;margin-top:2px}.dg-lotg>span{font-size:12.5px;font-weight:800;white-space:nowrap;color:var(--saffron)}
+.dg-lotg.ut{opacity:.55}.dg-lotg.ut>span{color:var(--mint)}
+.dg-live{font-size:10.5px;background:#E8664A;color:#fff;border-radius:999px;padding:3px 7px;margin-left:6px;letter-spacing:.5px}
 select{background-image:linear-gradient(45deg,transparent 50%,var(--mint) 50%),linear-gradient(135deg,var(--mint) 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%;background-size:6px 6px;background-repeat:no-repeat}
 select option{color:#14282C}
 textarea{resize:vertical;min-height:110px;line-height:1.45}
@@ -169,6 +186,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
       <button class="tuile" id="t-buv"><i>☕</i>Commander<br>à la buvette</button>
       <button class="tuile" id="t-frt"><i>🛒</i>Commander<br>des fournitures</button>
       <button class="tuile" id="t-infos"><i>👤</i>Mes<br>informations</button>
+      <button class="tuile tuile-l tuile-dg" id="t-dg"><i>🎰</i>Dimanche gagnant</button>
       <button class="tuile tuile-l" id="t-recl"><i>📝</i>Réclamation ou suggestion</button>
     </div>
     <div id="z-rappel-infos" class="hide"></div>
@@ -177,11 +195,13 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
     <div id="z-frt" class="hide"></div>
     <div id="z-infos" class="hide"></div>
     <div id="z-recl" class="hide"></div>
+    <div id="z-dg" class="hide"></div>
   </section>
 
   <p class="foot">Toute demande est confirmée par l'accueil.<br>Hippocrate Co-Studying Club · Bab Saadoun, Tunis</p>
 </main>
 
+<script src="dimanche_regle.js?v=20261129"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -307,8 +327,8 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
     $('q-num').textContent = moi.n;
     try{ if(window.hccOffres) window.hccOffres.identifier({ n:moi.n, nom:cap(moi.p)+' '+String(moi.f||'').toUpperCase() }); }catch(e){}
     voir('v-menu');
-    ['z-acces','z-buv','z-recl','z-frt','z-infos'].forEach(i=>$(i).classList.add('hide'));
-    ['t-acces','t-buv','t-recl','t-frt','t-infos'].forEach(t=>$(t).setAttribute('aria-pressed','false'));
+    ['z-acces','z-buv','z-recl','z-frt','z-infos','z-dg'].forEach(i=>$(i).classList.add('hide'));
+    ['t-acces','t-buv','t-recl','t-frt','t-infos','t-dg'].forEach(t=>$(t).setAttribute('aria-pressed','false'));
     try{ rappelInfos(); }catch(e){}
   }
   // Reprise de session mémorisée
@@ -777,11 +797,122 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
         + '</div>'; }).join('') : '';
   }
   // ══ (21/11/2026) Les tuiles des anciennes rubriques ferment aussi les deux nouvelles, et inversement ══
-  ['t-acces','t-buv','t-recl'].forEach(t=>$(t).addEventListener('click', ()=>{ ['z-frt','z-infos'].forEach(i=>$(i).classList.add('hide')); ['t-frt','t-infos'].forEach(x=>$(x).setAttribute('aria-pressed','false')); arreterCamera(); }));
+  ['t-acces','t-buv','t-recl'].forEach(t=>$(t).addEventListener('click', ()=>{ ['z-frt','z-infos','z-dg'].forEach(i=>$(i).classList.add('hide')); ['t-frt','t-infos','t-dg'].forEach(x=>$(x).setAttribute('aria-pressed','false')); arreterCamera(); }));
   function activerTuile(id){
-    ['t-acces','t-buv','t-recl','t-frt','t-infos'].forEach(t=>$(t).setAttribute('aria-pressed', t===id ? 'true' : 'false'));
-    ['z-acces','z-buv','z-recl','z-frt','z-infos'].forEach(z=>$(z).classList.add('hide'));
+    ['t-acces','t-buv','t-recl','t-frt','t-infos','t-dg'].forEach(t=>$(t).setAttribute('aria-pressed', t===id ? 'true' : 'false'));
+    ['z-acces','z-buv','z-recl','z-frt','z-infos','z-dg'].forEach(z=>$(z).classList.add('hide'));
   }
+
+  // ══ (29/11/2026) DIMANCHE GAGNANT — la Machine Hippo (règle commune : dimanche_regle.js) ══
+  // Firebase : dimanche_gagnant_config (réglages admin), dimanche_gagnant/<date> (tirages, transaction),
+  // dimanche_gagnant_lots/<code> (lots gagnés, « utilise » coché par l'accueil). Mode essai : ?dg_test=1
+  // (fenêtre toujours ouverte, présence non exigée, nœuds *_test, 30 présents fictifs ou ?dg_p=…).
+  const DG = window.HippoDG;
+  const DG_TEST = /[?&]dg_test=1/.test(location.search);
+  const DG_PFICTIF = Number((location.search.match(/[?&]dg_p=(\d+)/)||[])[1]) || 30;
+  const dgN = k=>k + (DG_TEST ? '_test' : '');
+  const DG_LOTS = [['2 heures offertes','',25],['Journée offerte','JC ou DJ, selon la machine',25],['Semaine à −50 %','JC ou DJ',5],
+                   ['Flexi 7 et Flexi 14 à −40 %','un de chaque','1+1'],['Mois JC à −30 %','+ fidélité doublée au coffee shop',1]];
+  let dgDecal = 0, dgEnCours = false;
+  const dgMaintenant = ()=>Date.now() + dgDecal;
+  function dgBadge(f, c){
+    if(!c.actif && !DG_TEST) return '⏸️ En pause cette semaine';
+    if(DG_TEST) return '🧪 Mode essai';
+    if(f.ouverte) return '🟢 C\'est maintenant, jusqu\'à '+c.fin+' h !';
+    if(f.avant) return '⏰ Aujourd\'hui à '+c.debut+' h';
+    return '📅 Prochain : dimanche à '+c.debut+' h';
+  }
+  function dgRouleaux(syms, tourne){
+    return '<div class="dg-machine'+(tourne?' tourne':'')+'">'+syms.map((x,i)=>'<div class="dg-r"><div class="dg-bande" style="animation-delay:-'+(i*0.13)+'s">'
+      + (tourne ? ['🎟️','☀️','⏱️','⭐','📅','👑','🍀','🎟️'].map(e=>'<span>'+e+'</span>').join('') : '<span>'+x+'</span>') + '</div></div>').join('')+'</div>';
+  }
+  function dgCarteLot(l){
+    return '<div class="dg-lotg'+(l.utilise?' ut':'')+'"><div><b>'+esc(DG.nomLot(l.cat, l.v))+'</b><small>Gagné le '+esc(String(l.date||'').split('-').reverse().join('/'))+' · code <b style="white-space:nowrap">'+esc(l.code)+'</b></small></div>'
+      + '<span>'+(l.utilise ? '✓ Utilisé' : '🎁 À utiliser')+'</span></div>';
+  }
+  async function ouvrirDimanche(note){
+    const z = $('z-dg'); z.classList.remove('hide');
+    const fiche = '<div class="dg-et"><i>📍</i><span><b>Soyez présent ce dimanche</b><small>ouvert à tous, sauf abonnés Résidanat</small></span></div>'
+      + '<div class="dg-et"><i>🎰</i><span><b>Lancez la Machine Hippo ici</b><small>un seul essai par personne</small></span></div>'
+      + '<div class="dg-et"><i>🎁</i><span><b>Gagné ? Votre lot vous attend à l\'accueil</b><small>à utiliser quand vous voulez, les jours suivants</small></span></div>'
+      + '<div class="grp">Jusqu\'à, selon l\'affluence du dimanche</div>'
+      + DG_LOTS.map(l=>'<div class="fo dg-lot"><span><b>'+esc(l[0])+'</b>'+(l[1]?'<small>'+esc(l[1])+'</small>':'')+'</span><span class="px">'+esc(String(l[2]))+(typeof l[2]==='number'?'×':'')+'</span></div>').join('')
+      + '<p class="sub" style="margin:10px 0 0;font-size:12.5px;line-height:1.5">📈 1 lot pour 3 présents : plus on est nombreux, plus il y a de lots.<br>⏫ Vous gagnez 2 h ? Complétez la différence pour passer à la journée.</p>';
+    const tete = (b)=>'<div class="dg-tete"><span class="dg-ico">🎰</span><div><h2 style="margin:0">Dimanche gagnant</h2><div class="sub" style="margin:2px 0 0">Chaque dimanche, de 17 h à 18 h</div></div></div>'
+      + '<div class="dg-badge">'+esc(b)+'</div>';
+    z.innerHTML = '<div class="carte dg">'+tete('…')+'<div class="sub">Chargement…</div>'+fiche+'</div>';
+    let cfgB = null, etat = null, pres = null, sort = null, abos = null, mesLots = null;
+    try{
+      await pret();
+      try{ dgDecal = Number((await db.ref('.info/serverTimeOffset').once('value')).val()) || 0; }catch(e){}
+      const T = DG.dateLoc(dgMaintenant());
+      [cfgB, etat, pres, sort, abos, mesLots] = await Promise.all([ lire('dimanche_gagnant_config').catch(()=>null), lire(dgN('dimanche_gagnant')+'/'+T).catch(()=>null),
+        lire('presents/'+T).catch(()=>null), lire('sorties/'+T).catch(()=>null), lire('abonnements_ld').catch(()=>null),
+        db.ref(dgN('dimanche_gagnant_lots')).orderByChild('num').equalTo(Number(moi.n)).once('value').then(s=>s.val()).catch(()=>null) ]);
+    }catch(e){ z.innerHTML = '<div class="carte dg">'+tete('📶 Hors connexion')+'<div class="warn">Connexion impossible pour le moment. Vérifiez Internet et réessayez.</div>'+fiche+'</div>'; return; }
+    const c = DG.cfg(cfgB), now = dgMaintenant(), T = DG.dateLoc(now), f = DG.fenetre(now, c);
+    const ouverte = DG_TEST || (c.actif && f.ouverte);
+    const elig = DG.eligibles(pres, sort, abos, T);
+    const P = DG_TEST ? Math.max(DG_PFICTIF, elig.length) : elig.length;
+    const moiJoue = etat && etat.joueurs && etat.joueurs[moi.n];
+    let jeu = '';
+    if(note) jeu += note;
+    if(moiJoue){
+      const r = moiJoue;
+      jeu += r.res==='perdu'
+        ? dgRouleaux(['🍀','☀️','⏱️'], false)+'<div class="dg-msg">Pas de chance cette fois… <b>Retentez dimanche prochain !</b></div>'
+        : dgRouleaux([DG.LOTS[r.res].sym, DG.LOTS[r.res].sym, DG.LOTS[r.res].sym], false)+'<div class="dg-msg dg-gagne">🎉 Gagné : <b>'+esc(DG.nomLot(r.res, r.v))+'</b><br><small>Code '+esc(r.code)+' · à présenter à l\'accueil quand vous voulez</small></div>';
+    } else if(ouverte){
+      const presentMoi = DG_TEST || (pres && pres[moi.n] && !(sort && sort[moi.n]));
+      const resid = !DG_TEST && DG.estResidActif(abos, moi.n, T);
+      const { caps } = DG.alloc(P, c), d = DG.dispo(DG.libere(caps, f.minutes, c), (etat||{}).gagnes);
+      const reste = DG.TOUS.reduce((s2,k)=>s2 + d[k], 0);
+      if(resid) jeu += '<div class="warn">La Machine Hippo est ouverte à tous, sauf aux abonnés Résidanat.</div>';
+      else if(!presentMoi) jeu += '<div class="warn">Pour jouer, confirmez d\'abord votre présence d\'aujourd\'hui (tuile « Mon accès aujourd\'hui »), puis revenez ici.</div>';
+      else jeu += dgRouleaux(['🎟️','🎰','🎟️'], false)+'<div class="sub" style="text-align:center;margin:6px 0 10px">'+(reste>0 ? '🎁 Lots en jeu en ce moment : <b>'+reste+'</b> · '+P+' présent'+(P>1?'s':'') : 'Tous les lots du moment sont partis… de nouveaux lots se libèrent au fil de l\'heure et des arrivées.')+'</div>'
+        + '<div class="err" id="e-dg"></div><button class="btn" id="b-dg">🎰 Lancer la machine</button>';
+    }
+    const lots = Object.values(mesLots||{}).filter(l=>l && Number(l.num)===Number(moi.n)).sort((a,b)=>(b.ts||0)-(a.ts||0));
+    z.innerHTML = '<div class="carte dg">'+tete(dgBadge(f, c))+jeu
+      + (lots.length ? '<div class="grp">Mes lots</div>'+lots.map(dgCarteLot).join('') : '')
+      + fiche+'</div>';
+    const b = $('b-dg'); if(b) b.addEventListener('click', ()=>dgJouer(P, c));
+  }
+  async function dgJouer(P, c){
+    if(dgEnCours) return; dgEnCours = true;
+    const b = $('b-dg'); if(b){ b.disabled = true; b.textContent = '🎰 La machine tourne…'; }
+    const m = document.querySelector('#z-dg .dg-machine'); if(m) m.outerHTML = dgRouleaux([0,0,0], true);
+    const t0 = Date.now();
+    let res = null, err = null;
+    try{
+      await pret();
+      const now = dgMaintenant(), T = DG.dateLoc(now), f = DG.fenetre(now, c);
+      if(!DG_TEST && !(c.actif && f.ouverte)) throw new Error('fermee');
+      const nom = cap(moi.p)+' '+String(moi.f||'').toUpperCase();
+      const r = await db.ref(dgN('dimanche_gagnant')+'/'+T).transaction(e=>{
+        e = e || {}; e.joueurs = e.joueurs || {}; e.gagnes = e.gagnes || {};
+        if(e.joueurs[moi.n]) return;                      // déjà joué : on ne change rien
+        const t = DG.tirage(e, P, f.minutes, c);
+        const j = { res:t.res, ts:now, nom };
+        if(t.res !== 'perdu'){ j.v = t.v || ''; j.code = DG.code(); e.gagnes[t.res] = (e.gagnes[t.res]||0) + 1; }
+        e.joueurs[moi.n] = j; e.maj = now; e.P = P;
+        return e;
+      });
+      res = r.snapshot.val().joueurs[moi.n];
+      if(r.committed && res && res.res !== 'perdu'){
+        await db.ref(dgN('dimanche_gagnant_lots')+'/'+res.code).set({ code:res.code, num:Number(moi.n), nom, cat:res.res, v:res.v||'', date:T, ts:res.ts, utilise:false });
+      }
+    }catch(e){ err = e; }
+    await new Promise(ok=>setTimeout(ok, Math.max(0, 2600 - (Date.now()-t0))));
+    dgEnCours = false;
+    if(err){ ouvrirDimanche('<div class="warn">'+(String(err.message)==='fermee' ? 'La machine est fermée pour le moment.' : 'Connexion impossible pour le moment. Vérifiez Internet et réessayez.')+'</div>'); return; }
+    ouvrirDimanche();
+  }
+  $('t-dg').addEventListener('click', ()=>{ activerTuile('t-dg'); arreterCamera(); ouvrirDimanche(); });
+  // Badge de la tuile : visible le dimanche
+  (function(){ try{ const f = DG.fenetre(Date.now(), DG.CFG_DEF), t = $('t-dg');
+    if(f.ouverte || DG_TEST) t.innerHTML = '<i>🎰</i>Dimanche gagnant <b class="dg-live">EN DIRECT</b>';
+    else if(f.avant) t.innerHTML = '<i>🎰</i>Dimanche gagnant <b class="dg-live" style="background:#F2B544;color:#0B3A45">17 h</b>'; }catch(e){} })();
 
   // ══ (21/11/2026) COMMANDE DE FOURNITURES — code-barres (caméra ou saisie) + quantité ══
   // L'étudiant n'a pas la liste des articles : il scanne ou tape le code. L'accueil confirme, encaisse et remet.
