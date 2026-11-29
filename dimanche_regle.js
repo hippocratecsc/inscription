@@ -22,7 +22,7 @@ window.HippoDG = (function(){
     c = c || {}; const m = Object.assign({}, CFG_DEF.max, c.max || {});
     TOUS.forEach(k=>{ m[k] = Math.max(0, Math.floor(Number(m[k]) || 0)); });
     return { actif: c.actif !== false, fraction: Math.max(1, Number(c.fraction) || CFG_DEF.fraction),
-             debut: Number(c.debut != null ? c.debut : CFG_DEF.debut), fin: Number(c.fin != null ? c.fin : CFG_DEF.fin), max: m };
+             debut: Number(c.debut != null ? c.debut : CFG_DEF.debut), fin: Number(c.fin != null ? c.fin : CFG_DEF.fin), max: m, rejeu: c.rejeu || '' };
   }
   // Nombre de lots de chaque catégorie pour P présents éligibles
   function alloc(P, c){
@@ -45,7 +45,7 @@ window.HippoDG = (function(){
   }
   // Petits lots libérés au fil de l'heure (10 min d'avance au départ) ; gros lots disponibles dès qu'ils sont débloqués
   function libere(caps, minutes, c){
-    c = cfg(c); const duree = Math.max(1, (c.fin - c.debut) * 60), f = Math.max(0, Math.min(1, (minutes + 10) / duree)), r = {};
+    c = cfg(c); const duree = 60, f = Math.max(0, Math.min(1, (minutes + 10) / duree)), r = {};   // libération sur 1 h, même si la machine est prolongée
     TOUS.forEach(k=>{ r[k] = GROS.includes(k) ? caps[k] : Math.ceil(caps[k] * f); });
     return r;
   }
@@ -63,8 +63,9 @@ window.HippoDG = (function(){
     rnd = rnd || Math.random; c = cfg(c);
     const { caps } = alloc(P, c), d = dispo(libere(caps, minutes, c), (etat || {}).gagnes);
     const totalDispo = TOUS.reduce((s,k)=>s + d[k], 0);
-    const deja = Object.keys((etat || {}).joueurs || {}).length;
-    const restants = Math.max(1, P - deja);
+    const js = Object.values((etat || {}).joueurs || {});
+    // (29/11) seconde chance : les perdants qui n'ont pas encore rejoué comptent parmi les joueurs restants
+    const restants = Math.max(1, P - js.length + (c.rejeu ? js.filter(j=>j && j.res === 'perdu' && !j.rejoue).length : 0));
     const p = Math.min(1, totalDispo / restants);
     if(totalDispo <= 0 || rnd() >= p) return { res:'perdu', p };
     let x = rnd() * totalDispo, cat = TOUS.find(k=>(x -= d[k]) < 0) || TOUS.find(k=>d[k] > 0);
@@ -79,5 +80,7 @@ window.HippoDG = (function(){
   }
   function code(){ const a = 'ACDEFHJKMNPRTUVWXY3479'; let s = 'DG-'; for(let i=0;i<5;i++) s += a[Math.floor(Math.random()*a.length)]; return s; }
   const dateLoc = now=>{ const d = new Date(now), p = n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
-  return { CFG_DEF, LOTS, PETITS, GROS, TOUS, nomLot, cfg, alloc, libere, dispo, eligibles, estResidActif, tirage, fenetre, code, dateLoc };
+  // Seconde chance exceptionnelle (config.rejeu = date du jour) pour un joueur qui a perdu une seule fois
+  const peutRejouer = (c, j, date)=>!!(c && c.rejeu === date && j && j.res === 'perdu' && !j.rejoue);
+  return { peutRejouer, CFG_DEF, LOTS, PETITS, GROS, TOUS, nomLot, cfg, alloc, libere, dispo, eligibles, estResidActif, tirage, fenetre, code, dateLoc };
 })();
