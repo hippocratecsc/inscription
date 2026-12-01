@@ -385,7 +385,7 @@ window.hccDireFully = function(t){
   let nuit = false;
   const hm = v=>{ const m = String(v||'').match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1])*60 + (+m[2]) : null; };
   function enVeille(){
-    if(/[?&](test_fete|test_respect|test_chut|test_menu|test_voix|test_5ans|test_machine|test_gagnants)=/.test(location.search)) return false; // démonstration : jamais de veille de nuit
+    if(/[?&](test_fete|test_respect|test_chut|test_menu|test_voix|test_5ans|test_machine|test_gagnants|test_ambassadeur)=/.test(location.search)) return false; // démonstration : jamais de veille de nuit
     const v = hm(CFG.veille || '00:00'), r = hm(CFG.reveil || '08:00');
     if(v==null || r==null || v===r) return false;
     const d = new Date(), n = d.getHours()*60 + d.getMinutes();
@@ -745,6 +745,10 @@ window.hccDireFully = function(t){
   }
   function video5ans(){ return jouerVideo(VIDEO_5ANS, ''); }
   function videoMachine(){ return jouerVideo(VIDEO_MACHINE, bandeauMachine()); }
+  // (01/12/2026) « Devenez ambassadeur Hippo » : le gagnant offre son lot à un ami → café offert par Hippie,
+  // puis +10 % du 1er abonnement de l'ami en fidélité. Enchaîne après la diapo des gagnants. Test : ?test_ambassadeur=1
+  const VIDEO_AMBASSADEUR = 'ambassadeur_hippo.mp4';
+  function videoAmbassadeur(){ return jouerVideo(VIDEO_AMBASSADEUR, ''); }
   function jouerVideo(fichier, bandeau){
     if(nuit) return Promise.resolve();
     const v = $('v-5ans');
@@ -779,7 +783,7 @@ window.hccDireFully = function(t){
   // Noms affichés « Prénom N. » + N° (NOMS_COMPLETS = true pour le nom entier). Test : ?test_gagnants=1
   const NOMS_COMPLETS = false;
   const G_LOTS = [['mois','👑','Mois JC à −30 % + fidélité doublée'],['f14','🌟','Flexi 14 à −40 %'],['f7','⭐','Flexi 7 à −40 %'],
-                  ['sem','📅','Semaine à −50 %'],['jr','☀️','Journée offerte'],['h2','⏱️','2 heures offertes']];
+                  ['sem','📅','Semaine à −50 %'],['jr','☀️','Journée ou soirée offerte'],['h2','⏱️','2 heures offertes']];
   const JOURS_FR = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
   function dimancheAffiche(){
     const d = new Date(), m = d.getHours()*60 + d.getMinutes(), dd = new Date(d);
@@ -812,7 +816,7 @@ window.hccDireFully = function(t){
     const lignes = [];
     G_LOTS.forEach(([k,ic,lib])=>{ const l = G.filter(([n,j])=>j.res===k).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0)); if(!l.length) return;
       lignes.push({ t:'lot', html:'<div class="glot"><i>'+ic+'</i>'+esc(lib)+' · '+l.length+'</div>' });
-      l.forEach(([n,j])=>lignes.push({ t:'nom', html:'<div class="gnom">'+esc(nomCourt(j.nom))+(j.v?' <small>'+esc(j.v)+'</small>':'')+'<small>N° '+esc(n)+'</small></div>' })); });
+      l.forEach(([n,j])=>lignes.push({ t:'nom', html:'<div class="gnom">'+esc(nomCourt(j.nom))+(j.v?' <small>'+esc(j.v==='SOIR'?'Soirée':j.v)+'</small>':'')+'<small>N° '+esc(n)+'</small></div>' })); });
     const PAR_COL = 11, pages = []; let cols = [[]];
     let lotCourant = null;
     lignes.forEach((l,i)=>{ let c = cols[cols.length-1];
@@ -839,6 +843,7 @@ window.hccDireFully = function(t){
     if(/[?&]test_5ans=1/.test(location.search)){ for(;;){ await video5ans(); await attendre(3000); } }
     if(/[?&]test_machine=1/.test(location.search)){ for(;;){ await videoMachine(); await attendre(3000); } }
     if(/[?&]test_gagnants=1/.test(location.search)){ for(;;){ await gagnants(); await attendre(2000); } }
+    if(/[?&]test_ambassadeur=1/.test(location.search)){ for(;;){ await gagnants(); await videoAmbassadeur(); await attendre(3000); } }
     if(/[?&]test_respect=1/.test(location.search)){ for(;;){ await respect(); } }
     if(/[?&]test_menu=1/.test(location.search)){ for(;;){ const pg = pagesMenu(); for(let i=0;i<pg.length;i++){ rendreMenu(pg[i], i, pg.length); montrer('s-menu'); await attendre(11000); } } }
     for(;;){
@@ -849,6 +854,7 @@ window.hccDireFully = function(t){
       await respect();
       await videoMachine();
       await gagnants();
+      await videoAmbassadeur();
       montrer('s-qr'); await attendre(14000);
       if(tourVideo++ % 2 === 0) await video5ans();   // un tour sur deux
       if(placesOk()){ rendrePlaces(); montrer('s-places'); await attendre(10000); }
@@ -1138,7 +1144,7 @@ window.hccDireFully = function(t){
 
   // ── (15/11) Mise à jour automatique : l'écran vérifie toutes les 5 min s'il y a une nouvelle
   // version sur GitHub et se recharge tout seul (jamais pendant une fête).
-  const VERSION_ECRAN = 'ecran-20261129-1930';
+  const VERSION_ECRAN = 'ecran-20261201-1200';
   setInterval(async ()=>{
     if(enCours || file.length) return;
     try{ const r = await fetch(location.pathname+'?v='+Date.now(), {cache:'no-store'}); if(!r.ok) return; const t = await r.text();
