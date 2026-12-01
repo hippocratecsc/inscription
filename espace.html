@@ -54,6 +54,11 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 .dg-lotg{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .dg-lotg b{font-size:14px}.dg-lotg small{display:block;color:var(--dim);font-size:12px;margin-top:2px}.dg-lotg>span{font-size:12.5px;font-weight:800;white-space:nowrap;color:var(--saffron)}
 .dg-lotg.ut{opacity:.55}.dg-lotg.ut>span{color:var(--mint)}
+.dg-lotw{margin-bottom:8px}.dg-lotw .dg-lotg{margin-bottom:0}.dg-lotw.ouv .dg-lotg{border-radius:12px 12px 0 0}
+.dg-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.dg-act button{flex:1;min-width:130px;border:1px solid var(--saffron);background:rgba(242,181,68,.12);color:var(--saffron);border-radius:10px;padding:9px 10px;font-weight:800;font-size:13.5px;cursor:pointer}
+.dg-act button.sec{border-color:var(--line);background:rgba(255,255,255,.05);color:var(--cream)}
+.dg-off{border:1px solid var(--saffron);border-top:0;border-radius:0 0 12px 12px;padding:12px;background:rgba(242,181,68,.06)}.dg-off input{margin-bottom:8px;padding:11px 12px}
+.dg-amb{font-size:12.5px;color:var(--saffron);margin-top:3px}
 .dg-live{font-size:10.5px;background:#E8664A;color:#fff;border-radius:999px;padding:3px 7px;margin-left:6px;letter-spacing:.5px}
 select{background-image:linear-gradient(45deg,transparent 50%,var(--mint) 50%),linear-gradient(135deg,var(--mint) 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%;background-size:6px 6px;background-repeat:no-repeat}
 select option{color:#14282C}
@@ -204,7 +209,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
   <p class="foot">Toute demande est confirmée par l'accueil.<br>Hippocrate Co-Studying Club · Bab Saadoun, Tunis</p>
 </main>
 
-<script src="dimanche_regle.js?v=20261129"></script>
+<script src="dimanche_regle.js?v=20261201"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -826,14 +831,14 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
   const DG_TEST = /[?&]dg_test=1/.test(location.search);
   const DG_PFICTIF = Number((location.search.match(/[?&]dg_p=(\d+)/)||[])[1]) || 30;
   const dgN = k=>k + (DG_TEST ? '_test' : '');
-  const DG_LOTS = [['2 heures offertes','',25],['Journée offerte','JC ou DJ, selon la machine',25],['Semaine à −50 %','JC ou DJ',5],
+  const DG_LOTS = [['2 heures offertes','',25],['Journée ou soirée offerte','JC, DJ ou soirée, selon la machine',25],['Semaine à −50 %','JC ou DJ',5],
                    ['Flexi 7 et Flexi 14 à −40 %','un de chaque','1+1'],['Mois JC à −30 %','+ fidélité doublée au coffee shop',1]];
   let dgDecal = 0, dgEnCours = false;
   const dgMaintenant = ()=>Date.now() + dgDecal;
   function dgBadge(f, c){
     if(!c.actif && !DG_TEST) return '⏸️ En pause cette semaine';
     if(DG_TEST) return '🧪 Mode essai';
-    if(f.ouverte) return '🟢 C\'est maintenant, jusqu\'à '+c.fin+' h !';
+    if(f.ouverte) return '🟢 C\'est maintenant, jusqu\'à '+Math.floor(c.fin)+' h'+(c.fin%1 ? ' '+String(Math.round(c.fin%1*60)).padStart(2,'0') : '')+' !';
     if(f.avant) return '⏰ Aujourd\'hui à '+c.debut+' h';
     return '📅 Prochain : dimanche à '+c.debut+' h';
   }
@@ -842,17 +847,112 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
       + (tourne ? ['🎟️','☀️','⏱️','⭐','📅','👑','🍀','🎟️'].map(e=>'<span>'+e+'</span>').join('') : '<span>'+x+'</span>') + '</div></div>').join('')+'</div>';
   }
   function dgCarteLot(l){
-    return '<div class="dg-lotg'+(l.utilise?' ut':'')+'"><div><b>'+esc(DG.nomLot(l.cat, l.v))+'</b><small>Gagné le '+esc(String(l.date||'').split('-').reverse().join('/'))+' · code <b style="white-space:nowrap">'+esc(l.code)+'</b></small></div>'
-      + '<span>'+(l.utilise ? '✓ Utilisé' : '🎁 À utiliser')+'</span></div>';
+    const jour = esc(String(l.date||'').split('-').reverse().join('/'));
+    const prAmi = o=>esc(cap((o && (o.prenom || o.nom)) || 'votre ami'));
+    let info = '', etat = l.utilise ? '✓ Utilisé' : '🎁 À utiliser', act = '';
+    if(l.cat==='cafe'){
+      info = '<small>Merci d\'avoir fait découvrir Hippo à '+prAmi(l.pour)+' ! · reçu le '+jour+'</small>';
+      if(l.utilise) etat = '✓ Servi'+(l.cafe ? ' : '+esc(l.cafe) : '');
+      else act = '<button data-dgcafe="'+esc(l.code)+'">☕ Choisir mon café</button>';
+    } else {
+      info = '<small>Gagné le '+jour+' · code <b style="white-space:nowrap">'+esc(l.code)+'</b></small>';
+      if(l.ami) info += '<div class="dg-amb">🎁 Offert à '+prAmi(l.ami)+' — merci, ambassadeur !</div>';
+      else if(l.offert){
+        info += '<div class="dg-amb">🎁 Offert à '+prAmi(l.offert)+' : il le présente à l\'accueil avec ce code</div>';
+        if(!l.utilise){ etat = '🎁 Offert'; act = '<button data-dgpart="'+esc(l.code)+'">📤 Envoyer le code</button><button class="sec" data-dgrepr="'+esc(l.code)+'">↩ Je le garde</button>'; }
+      } else if(DG.peutOffrir(l)) act = '<button data-dgoff="'+esc(l.code)+'">🎁 Offrir à un ami</button>';
+    }
+    return '<div class="dg-lotw" id="dgw-'+esc(l.code)+'"><div class="dg-lotg'+(l.utilise?' ut':'')+'"><div><b>'+esc(DG.nomLot(l.cat, l.v))+'</b>'+info+'</div>'
+      + '<span>'+etat+'</span></div>'+(act ? '<div class="dg-act">'+act+'</div>' : '')+'</div>';
+  }
+  // ══ (01/12/2026) AMBASSADEUR : offrir son lot à un ami qui ne connaît pas encore Hippo ══
+  // Le lot garde son code ; l'ami le présente à l'accueil, qui crée sa fiche puis saisit son N° (page admin).
+  // Dès que l'ami l'utilise, l'ambassadeur reçoit un « café offert par Hippie » (au choix, envoyé ici à la buvette),
+  // puis 10 % du 1er abonnement longue durée de l'ami en fidélité (plafond 10 DT), crédités par l'application.
+  let dgMesLots = {};
+  const dgRefLot = code=>db.ref(dgN('dimanche_gagnant_lots')+'/'+code);
+  function dgMessageAmi(l){
+    const o = l.offert || {};
+    return '🎁 '+cap(o.prenom||'')+', je t\'offre mon lot du Dimanche gagnant chez Hippo : '+DG.nomLot(l.cat, l.v)+' !\n'
+      + 'Code : '+l.code+'\n'
+      + 'Présente-toi à l\'accueil d\'Hippocrate Co-Studying Club (7 rue Jbel Lakhdhar, Bab Saadoun, Tunis) avec ce code : on te crée ta fiche et tu en profites quand tu veux.\n'
+      + 'De la part de '+nomComplet();
+  }
+  async function dgPartager(l){
+    const t = dgMessageAmi(l);
+    try{ if(navigator.share){ await navigator.share({ title:'Mon lot Hippo pour toi', text:t }); return; } }catch(e){ if(e && e.name==='AbortError') return; }
+    try{ await navigator.clipboard.writeText(t); alert('Message copié : collez-le dans la conversation avec votre ami.'); }
+    catch(e){ prompt('Copiez ce message pour votre ami :', t); }
+  }
+  function dgOffrir(code){
+    const w = $('dgw-'+code); if(!w || w.querySelector('.dg-off')) return;
+    w.classList.add('ouv'); const act = w.querySelector('.dg-act'); if(act) act.classList.add('hide');
+    w.insertAdjacentHTML('beforeend', '<div class="dg-off"><div class="sub" style="margin:0 0 8px;font-size:13px;line-height:1.5">Offrez ce lot à un ami <b>qui n\'est jamais venu chez Hippo</b>. Dès qu\'il l\'utilise, Hippie vous offre <b>un café au choix</b>, puis <b>10 % de son 1er abonnement</b> longue durée en fidélité.</div>'
+      + '<input id="dgo-p" placeholder="Prénom de votre ami" autocomplete="off"><input id="dgo-n" placeholder="Nom" autocomplete="off"><input id="dgo-t" inputmode="tel" placeholder="Téléphone (8 chiffres)" autocomplete="off">'
+      + '<label class="chk" style="font-size:13.5px"><input type="checkbox" id="dgo-c"> Mon ami ne connaît pas encore Hippo</label>'
+      + '<div class="err" id="e-dgo"></div><div class="dg-act"><button id="dgo-ok">🎁 Offrir mon lot</button><button class="sec" id="dgo-x">Annuler</button></div></div>');
+    $('dgo-x').addEventListener('click', ()=>ouvrirDimanche());
+    $('dgo-ok').addEventListener('click', async ()=>{
+      const pr = $('dgo-p').value.trim(), no = $('dgo-n').value.trim(), tel = $('dgo-t').value.replace(/\D/g,'');
+      if(pr.length < 2 || no.length < 2){ erreur('e-dgo', 'Indiquez le prénom et le nom de votre ami.'); return; }
+      if(!/^\d{8}$/.test(tel)){ erreur('e-dgo', 'Le téléphone doit avoir 8 chiffres.'); return; }
+      if(!$('dgo-c').checked){ erreur('e-dgo', 'Le lot ne peut être offert qu\'à un ami qui ne connaît pas encore Hippo.'); return; }
+      const b = $('dgo-ok'); b.disabled = true; b.textContent = 'Envoi…';
+      try{
+        await pret(); const ref = dgRefLot(code); await ref.once('value');
+        const r = await ref.transaction(l=>{ if(!l || !DG.peutOffrir(l) || Number(l.num)!==Number(moi.n)) return; l.offert = { prenom:pr, nom:no, tel, le:Date.now() }; return l; });
+        if(!r.committed){ ouvrirDimanche('<div class="warn">Ce lot ne peut plus être offert (déjà utilisé ou déjà offert).</div>'); return; }
+        const l = r.snapshot.val();
+        await ouvrirDimanche('<div class="ok">🎁 Lot offert à <b>'+esc(cap(pr))+'</b> ! Envoyez-lui le code avec le bouton « 📤 Envoyer le code ».</div>');
+        dgPartager(l);
+      }catch(e){ b.disabled = false; b.textContent = '🎁 Offrir mon lot'; erreur('e-dgo', 'L\'envoi a échoué. Vérifiez Internet et réessayez.'); }
+    });
+  }
+  async function dgReprendre(code){
+    if(!confirm('Reprendre ce lot ? Votre ami ne pourra plus l\'utiliser.')) return;
+    try{ await pret(); const ref = dgRefLot(code); await ref.once('value');
+      const r = await ref.transaction(l=>{ if(!l || l.utilise || l.ami || !l.offert || Number(l.num)!==Number(moi.n)) return; delete l.offert; return l; });
+      ouvrirDimanche(r.committed ? '<div class="ok">↩ Le lot est de nouveau à vous.</div>' : '<div class="warn">Impossible : le lot a déjà été utilisé par votre ami.</div>');
+    }catch(e){ ouvrirDimanche('<div class="warn">Connexion impossible pour le moment. Réessayez.</div>'); }
+  }
+  async function dgChoisirCafe(code){
+    const w = $('dgw-'+code); if(!w || w.querySelector('.dg-off')) return;
+    let cat = (CAT && CAT.length) ? CAT : null;
+    try{ if(!cat){ await pret(); const c = await lire('catalogue_buvette_public'); cat = (c && c.items) || []; } }catch(e){ cat = []; }
+    const bas2 = a=>((a.cat||'')+' '+(a.nom||'')).toLowerCase();
+    const cafes = cat.filter(a=>/caf[eé]|express|cappuc/.test(bas2(a)));
+    let choix = cafes.length ? String(cafes[0].id) : '';
+    w.classList.add('ouv'); const act = w.querySelector('.dg-act'); if(act) act.classList.add('hide');
+    w.insertAdjacentHTML('beforeend', '<div class="dg-off"><div class="sub" style="margin:0 0 8px;font-size:13px">☕ Hippie vous l\'offre : choisissez votre café, il part à la buvette.</div>'
+      + (cafes.length ? cafes.map(a=>'<button class="fo" data-dgc="'+esc(a.id)+'" aria-pressed="'+(String(a.id)===choix)+'"><span><b>'+esc(a.nom)+'</b></span><span>'+(String(a.id)===choix?'✓':'')+'</span></button>').join('') : '<div class="sub">Votre café vous sera servi au comptoir.</div>')
+      + '<div class="err" id="e-dgc"></div><div class="dg-act"><button id="dgc-ok">☕ Envoyer à la buvette</button><button class="sec" id="dgc-x">Plus tard</button></div></div>');
+    w.querySelectorAll('[data-dgc]').forEach(b=>b.addEventListener('click', ()=>{ choix = b.dataset.dgc; w.querySelectorAll('[data-dgc]').forEach(x=>{ const on = x.dataset.dgc===choix; x.setAttribute('aria-pressed', on); x.lastChild.textContent = on ? '✓' : ''; }); }));
+    $('dgc-x').addEventListener('click', ()=>ouvrirDimanche());
+    $('dgc-ok').addEventListener('click', async ()=>{
+      const b = $('dgc-ok'); b.disabled = true; b.textContent = 'Envoi…';
+      const c = cafes.find(a=>String(a.id)===String(choix)), nomCafe = c ? c.nom : 'Café';
+      try{
+        await pret(); const ref = dgRefLot(code); await ref.once('value');
+        const r = await ref.transaction(l=>{ if(!l || l.cat!=='cafe' || l.utilise || Number(l.num)!==Number(moi.n)) return; l.utilise = true; l.utiliseLe = Date.now(); l.cafe = nomCafe; return l; });
+        if(!r.committed){ ouvrirDimanche('<div class="warn">Ce café a déjà été servi.</div>'); return; }
+        const T = auj();
+        const cmd = { id:'DK-P-'+Date.now(), num:Math.floor(Math.random()*9000)+1000, statut:'nouvelle',
+          studentNum:Number(moi.n), studentNom:nomComplet(), studentTel:'', items:[ c ? {id:c.id, nom:c.nom, emoji:'☕', prix:0, qty:1, offert:true} : {id:'cafe', nom:'Café', emoji:'☕', prix:0, qty:1, offert:true} ],
+          total:0, paiement:'offert', note:'☕ Café offert par Hippie — ambassadeur Dimanche gagnant (bon '+code+')', heure:heure(), date:T, createdAt:Date.now(), typeParrain:true, source:'en_ligne' };
+        await db.ref(dgN('commandes')+'/'+cmd.id).set(cmd);
+        ouvrirDimanche('<div class="ok">☕ Envoyé à la buvette (commande n°'+cmd.num+') : <b>'+esc(nomCafe)+'</b>, offert par Hippie. Récupérez-le au comptoir.</div>');
+      }catch(e){ b.disabled = false; b.textContent = '☕ Envoyer à la buvette'; erreur('e-dgc', 'L\'envoi a échoué. Vérifiez Internet et réessayez.'); }
+    });
   }
   async function ouvrirDimanche(note){
     const z = $('z-dg'); z.classList.remove('hide');
-    const fiche = '<div class="dg-et"><i>📍</i><span><b>Soyez présent ce dimanche</b><small>ouvert à tous, sauf abonnés Résidanat</small></span></div>'
-      + '<div class="dg-et"><i>🎰</i><span><b>Lancez la Machine Hippo ici</b><small>un seul essai par personne</small></span></div>'
+    const fiche = '<div class="dg-et"><i>☀️</i><span><b>Venez dès le matin</b><small>chaque présent du dimanche fait grossir la cagnotte (ouvert à tous, sauf abonnés Résidanat)</small></span></div>'
+      + '<div class="dg-et"><i>🎰</i><span><b>Grand tirage de 17 h à 18 h</b><small>sur place, lancez la Machine Hippo ici (un seul essai). Ne partez pas avant 17 h, sinon votre lot fera le bonheur d\'un autre !</small></span></div>'
       + '<div class="dg-et"><i>🎁</i><span><b>Gagné ? Votre lot vous attend à l\'accueil</b><small>à utiliser quand vous voulez, les jours suivants</small></span></div>'
+      + '<div class="dg-et"><i>🤝</i><span><b>Ou offrez-le à un ami qui ne connaît pas encore Hippo</b><small>dès qu\'il l\'utilise, Hippie vous offre un café au choix, puis 10 % de son 1er abonnement longue durée en fidélité (jusqu\'à 10 DT)</small></span></div>'
       + '<div class="grp">Jusqu\'à, selon l\'affluence du dimanche</div>'
       + DG_LOTS.map(l=>'<div class="fo dg-lot"><span><b>'+esc(l[0])+'</b>'+(l[1]?'<small>'+esc(l[1])+'</small>':'')+'</span><span class="px">'+esc(String(l[2]))+(typeof l[2]==='number'?'×':'')+'</span></div>').join('')
-      + '<p class="sub" style="margin:10px 0 0;font-size:12.5px;line-height:1.5">📈 1 lot pour 3 présents : plus on est nombreux, plus il y a de lots.<br>⏫ Vous gagnez 2 h ? Complétez la différence pour passer à la journée.</p>';
+      + '<p class="sub" style="margin:10px 0 0;font-size:12.5px;line-height:1.5">📈 1 lot pour 3 présents <b>de toute la journée</b>, dès l\'ouverture : venez tôt et nombreux, la cagnotte grimpe jusqu\'à 58 lots !<br>⏫ Vous gagnez 2 h ? Complétez la différence pour passer à la journée.</p>';
     const tete = (b)=>'<div class="dg-tete"><span class="dg-ico">🎰</span><div><h2 style="margin:0">Dimanche gagnant</h2><div class="sub" style="margin:2px 0 0">Chaque dimanche, de 17 h à 18 h</div></div></div>'
       + '<div class="dg-badge">'+esc(b)+'</div>';
     z.innerHTML = '<div class="carte dg">'+tete('…')+'<div class="sub">Chargement…</div>'+fiche+'</div>';
@@ -867,12 +967,20 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
     }catch(e){ z.innerHTML = '<div class="carte dg">'+tete('📶 Hors connexion')+'<div class="warn">Connexion impossible pour le moment. Vérifiez Internet et réessayez.</div>'+fiche+'</div>'; return; }
     const c = DG.cfg(cfgB), now = dgMaintenant(), T = DG.dateLoc(now), f = DG.fenetre(now, c);
     const ouverte = DG_TEST || (c.actif && f.ouverte);
-    const elig = DG.eligibles(pres, sort, abos, T);
+    const elig = DG.eligibles(pres, sort, abos, T);                       // toute la journée → nombre de lots
     const P = DG_TEST ? Math.max(DG_PFICTIF, elig.length) : elig.length;
+    const possibles = DG_TEST ? null : DG.surPlace(pres, sort, abos, T);   // encore sur place → chances
     const moiJoue = etat && etat.joueurs && etat.joueurs[moi.n];
     let jeu = '';
     if(note) jeu += note;
-    if(moiJoue){
+    const rejouable = ouverte && DG.peutRejouer(c, moiJoue, T);
+    if(rejouable){
+      const { caps } = DG.alloc(P, c), d = DG.dispo(DG.libere(caps, f.minutes, c), (etat||{}).gagnes);
+      const reste = DG.TOUS.reduce((s2,k)=>s2 + d[k], 0);
+      jeu += '<div class="dg-msg dg-gagne">🍀 <b>Seconde chance exceptionnelle !</b><br><small>Vous avez perdu tout à l\'heure : retentez le coup une fois, dans la limite des lots restants.</small></div>'
+        + dgRouleaux(['🎟️','🎰','🎟️'], false)+'<div class="sub" style="text-align:center;margin:6px 0 10px">'+(reste>0 ? '🎁 Lots encore en jeu : <b>'+reste+'</b>' : 'Tous les lots sont partis pour le moment.')+'</div>'
+        + '<div class="err" id="e-dg"></div><button class="btn" id="b-dg">🍀 Retenter ma chance</button>';
+    } else if(moiJoue){
       const r = moiJoue;
       jeu += r.res==='perdu'
         ? dgRouleaux(['🍀','☀️','⏱️'], false)+'<div class="dg-msg">Pas de chance cette fois… <b>Retentez dimanche prochain !</b></div>'
@@ -884,16 +992,21 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
       const reste = DG.TOUS.reduce((s2,k)=>s2 + d[k], 0);
       if(resid) jeu += '<div class="warn">La Machine Hippo est ouverte à tous, sauf aux abonnés Résidanat.</div>';
       else if(!presentMoi) jeu += '<div class="warn">Pour jouer, confirmez d\'abord votre présence d\'aujourd\'hui (tuile « Mon accès aujourd\'hui »), puis revenez ici.</div>';
-      else jeu += dgRouleaux(['🎟️','🎰','🎟️'], false)+'<div class="sub" style="text-align:center;margin:6px 0 10px">'+(reste>0 ? '🎁 Lots en jeu en ce moment : <b>'+reste+'</b> · '+P+' présent'+(P>1?'s':'') : 'Tous les lots du moment sont partis… de nouveaux lots se libèrent au fil de l\'heure et des arrivées.')+'</div>'
+      else jeu += dgRouleaux(['🎟️','🎰','🎟️'], false)+'<div class="sub" style="text-align:center;margin:6px 0 10px">'+(reste>0 ? '🎁 Lots en jeu : <b>'+reste+'</b> · '+P+' présent'+(P>1?'s':'')+' aujourd\'hui' : 'Tous les lots sont partis pour le moment… chaque nouvel arrivant peut en débloquer.')+'</div>'
         + '<div class="err" id="e-dg"></div><button class="btn" id="b-dg">🎰 Lancer la machine</button>';
     }
     const lots = Object.values(mesLots||{}).filter(l=>l && Number(l.num)===Number(moi.n)).sort((a,b)=>(b.ts||0)-(a.ts||0));
     z.innerHTML = '<div class="carte dg">'+tete(dgBadge(f, c))+jeu
       + (lots.length ? '<div class="grp">Mes lots</div>'+lots.map(dgCarteLot).join('') : '')
       + fiche+'</div>';
-    const b = $('b-dg'); if(b) b.addEventListener('click', ()=>dgJouer(P, c));
+    const b = $('b-dg'); if(b) b.addEventListener('click', ()=>dgJouer(P, c, possibles));
+    dgMesLots = {}; lots.forEach(l=>dgMesLots[l.code] = l);
+    z.querySelectorAll('[data-dgoff]').forEach(x=>x.addEventListener('click', ()=>dgOffrir(x.dataset.dgoff)));
+    z.querySelectorAll('[data-dgpart]').forEach(x=>x.addEventListener('click', ()=>dgPartager(dgMesLots[x.dataset.dgpart])));
+    z.querySelectorAll('[data-dgrepr]').forEach(x=>x.addEventListener('click', ()=>dgReprendre(x.dataset.dgrepr)));
+    z.querySelectorAll('[data-dgcafe]').forEach(x=>x.addEventListener('click', ()=>dgChoisirCafe(x.dataset.dgcafe)));
   }
-  async function dgJouer(P, c){
+  async function dgJouer(P, c, possibles){
     if(dgEnCours) return; dgEnCours = true;
     const b = $('b-dg'); if(b){ b.disabled = true; b.textContent = '🎰 La machine tourne…'; }
     const m = document.querySelector('#z-dg .dg-machine'); if(m) m.outerHTML = dgRouleaux([0,0,0], true);
@@ -906,9 +1019,11 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
       const nom = cap(moi.p)+' '+String(moi.f||'').toUpperCase();
       const r = await db.ref(dgN('dimanche_gagnant')+'/'+T).transaction(e=>{
         e = e || {}; e.joueurs = e.joueurs || {}; e.gagnes = e.gagnes || {};
-        if(e.joueurs[moi.n]) return;                      // déjà joué : on ne change rien
-        const t = DG.tirage(e, P, f.minutes, c);
+        const ancien = e.joueurs[moi.n];
+        if(ancien && !DG.peutRejouer(c, ancien, T)) return;   // déjà joué (ou seconde chance déjà utilisée) : on ne change rien
+        const t = DG.tirage(e, P, f.minutes, c, null, possibles);
         const j = { res:t.res, ts:now, nom };
+        if(ancien){ j.rejoue = true; j.essai1 = { res:ancien.res, ts:ancien.ts }; }
         if(t.res !== 'perdu'){ j.v = t.v || ''; j.code = DG.code(); e.gagnes[t.res] = (e.gagnes[t.res]||0) + 1; }
         e.joueurs[moi.n] = j; e.maj = now; e.P = P;
         return e;

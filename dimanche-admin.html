@@ -24,6 +24,7 @@ input,select{font:inherit;padding:7px 9px;border:1px solid #C9BFA6;border-radius
 #gate{max-width:360px;margin:80px auto;text-align:center}#gate input{width:100%;font-size:20px;text-align:center;letter-spacing:3px;margin:10px 0}
 .err{color:#A93D25;font-weight:700;min-height:20px}.dim{color:#55666A;font-size:13px}
 .hide{display:none}
+.amb{font-size:12px;color:#8A5A16;margin-top:2px}
 .mode td:first-child{font-weight:700;white-space:nowrap}
 </style></head><body>
 <div id="gate"><h1>🎰 Dimanche gagnant</h1><p class="dim">Page réservée à l'administration d'Hippocrate.</p>
@@ -50,20 +51,25 @@ input,select{font:inherit;padding:7px 9px;border:1px solid #C9BFA6;border-radius
     <table style="margin-top:12px"><thead><tr><th>Lot</th><th class="n">Max</th><th class="n">Débloqués</th><th class="n">Libérés à cette heure</th><th class="n">Gagnés</th><th class="n">Valeur offerte</th></tr></thead><tbody id="l-tab"></tbody></table>
   </div>
   <div class="carte"><h2>Gagnants du jour</h2><table><thead><tr><th>Heure</th><th>Code</th><th>N°</th><th>Nom</th><th>Lot</th><th>État</th><th></th></tr></thead><tbody id="g-tab"></tbody></table></div>
+  <div class="carte"><h2>🤝 Ambassadeurs — lots offerts à un ami</h2>
+    <p class="dim" style="margin:0 0 8px">L'ami (nouveau client) présente le code : créez sa fiche dans l'application, puis « ✓ Utilisé par l'ami… » sur le lot et saisissez son N°. L'ambassadeur reçoit aussitôt un café offert (à choisir dans son espace), puis 10 % du 1er abonnement longue durée de l'ami en fidélité (max 10 DT), versés automatiquement par l'application.</p>
+    <table><thead><tr><th>Date</th><th>Ambassadeur</th><th>Ami</th><th>Lot</th><th>Bonus 10 %</th></tr></thead><tbody id="p-tab"></tbody></table></div>
   <div class="carte"><h2>Retrouver un lot (tous les dimanches)</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="c-q" placeholder="Code DG-… ou N° d'inscription" style="flex:1;min-width:220px"><button id="c-go">Chercher</button></div>
     <table style="margin-top:10px"><tbody id="c-tab"></tbody></table></div>
   <div class="carte mode"><h2>À l'accueil : appliquer un lot (en attendant l'intégration à l'application)</h2>
     <table><tbody>
       <tr><td>2 h offertes</td><td>Accès 2 h en <b>Gratuité totale</b>. S'il veut la journée : JC ou DJ avec <b>Delta monnaie −4</b> (il paie la différence).</td></tr>
-      <tr><td>Journée offerte</td><td>JC ou DJ <b>comme indiqué sur le lot</b>, en <b>Gratuité totale</b>.</td></tr>
+      <tr><td>Journée offerte</td><td>JC, DJ ou Soirée <b>comme indiqué sur le lot</b>, en <b>Gratuité totale</b>. S'il gagne une soirée et veut la journée : JC ou DJ avec <b>Delta monnaie −5</b>.</td></tr>
       <tr><td>Semaine −50 %</td><td>Semaine JC : <b>Delta −24,5</b> · Semaine DJ : <b>Delta −21</b>.</td></tr>
       <tr><td>Flexi 7 / Flexi 14 −40 %</td><td>Flexi 7 : <b>Delta −22,4</b> · Flexi 14 : <b>Delta −39,2</b>.</td></tr>
+      <tr><td>Lot offert à un ami</td><td>L'ami doit être un <b>nouveau client</b> : créez sa fiche, appliquez le lot selon ce tableau, puis « ✓ Utilisé par l'ami… » avec son N°.</td></tr>
+      <tr><td>☕ Café offert (ambassadeur)</td><td>Il le choisit dans son espace : la commande arrive en File DK, <b>offerte (0 DT)</b>. Sinon, servez-le et cliquez « ✓ Café servi ».</td></tr>
       <tr><td>Mois JC −30 %</td><td><b>Delta −54</b> (il paie 126). Fidélité doublée : 25,2 DT de crédit coffee shop au total (vérifier et compléter à la main).</td></tr>
     </tbody></table>
     <p class="dim">Puis cliquez « ✓ Utilisé » ci-dessus. Un lot utilisé ne peut plus servir. Les lots gratuits ne donnent ni crédit fidélité ni journée au cumul.</p></div>
 </main></div>
-<script src="dimanche_regle.js?v=20261129b"></script>
+<script src="dimanche_regle.js?v=20261201"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -74,7 +80,7 @@ input,select{font:inherit;padding:7px 9px;border:1px solid #C9BFA6;border-radius
   const EMPREINTE = '393f5ca19a5f618a086a69eb4136c6091a3a58da083af5c66b96b6cac377628d';
   const D = window.HippoDG, $ = id=>document.getElementById(id);
   const esc = v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const VAL = { h2:()=>4, jr:v=>v==='DJ'?7:9, sem:v=>v==='DJ'?21:24.5, f7:()=>22.4, f14:()=>39.2, mois:()=>66.6 };
+  const VAL = { h2:()=>4, jr:v=>v==='DJ'?7:v==='SOIR'?5:9, sem:v=>v==='DJ'?21:24.5, f7:()=>22.4, f14:()=>39.2, mois:()=>66.6 };
   const fmt = n=>(Math.round(n*10)/10).toLocaleString('fr-FR')+' DT';
   let db = null, cfgB = null, ecoutes = [], donnees = {};
   async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
@@ -88,7 +94,7 @@ input,select{font:inherit;padding:7px 9px;border:1px solid #C9BFA6;border-radius
     await initFB();
     db.ref('dimanche_gagnant_config').on('value', s=>{ cfgB = s.val(); rendreCfg(); rendre(); });
     db.ref('abonnements_ld').once('value').then(s=>{ donnees.abos = s.val(); rendre(); });
-    ['j-date','j-test'].forEach(i=>$(i).addEventListener('change', ecouter)); ecouter();
+    ['j-date','j-test'].forEach(i=>$(i).addEventListener('change', ()=>{ ecouter(); rendreParrains(); })); ecouter(); rendreParrains();
     setInterval(rendre, 30000);
   }
   function ecouter(){
@@ -109,14 +115,15 @@ input,select{font:inherit;padding:7px 9px;border:1px solid #C9BFA6;border-radius
   function rendre(){
     if(!db) return; const T = $('j-date').value, c = D.cfg(cfgB);
     const elig = D.eligibles(donnees.pres, donnees.sort, donnees.abos, T), P = elig.length, etat = donnees.etat || {};
+    const surPlace = D.surPlace(donnees.pres, donnees.sort, donnees.abos, T).length;
     const { N:Nl, caps } = D.alloc(P, c);
     const now = Date.now(), f = D.fenetre(now, c), auj = D.dateLoc(now)===T;
     const min = auj ? (f.apres ? 999 : f.minutes) : 999, rel = D.libere(caps, min, c), g = etat.gagnes || {};
     const joueurs = Object.values(etat.joueurs || {}), gagnants = joueurs.filter(j=>j.res!=='perdu');
-    const lots = Object.values(donnees.lots || {});
+    const lots = Object.values(donnees.lots || {}).filter(l=>l && l.cat!=='cafe');
     const valeur = gagnants.reduce((s,j)=>s + (VAL[j.res] ? VAL[j.res](j.v) : 0), 0);
     $('l-jour').textContent = T.split('-').reverse().join('/') + (auj ? (f.ouverte ? ' · 🟢 machine ouverte' : f.avant ? ' · ouvre à '+c.debut+' h' : f.apres ? ' · terminé' : '') : '');
-    const kp = [['Présents éligibles', P], ['Lots en jeu (1/'+c.fraction+')', Nl], ['Joueurs', joueurs.length], ['Gagnants', gagnants.length], ['Perdus', joueurs.length - gagnants.length], ['Lots utilisés', lots.filter(l=>l.utilise).length+' / '+lots.length], ['Valeur offerte', fmt(valeur)]];
+    const kp = [['Présents éligibles (journée)', P], ['Encore sur place', surPlace], ['Lots en jeu (1/'+c.fraction+')', Nl], ['Joueurs', joueurs.length], ['Gagnants', gagnants.length], ['Perdus', joueurs.length - gagnants.length], ['Lots utilisés', lots.filter(l=>l.utilise).length+' / '+lots.length], ['Valeur offerte', fmt(valeur)]];
     $('l-kpi').innerHTML = kp.map(([a,b])=>'<div class="kpi"><b>'+esc(b)+'</b><span>'+esc(a)+'</span></div>').join('');
     $('l-tab').innerHTML = D.TOUS.map(k=>{ const vk = joueurs.filter(j=>j.res===k).reduce((s,j)=>s + VAL[k](j.v), 0);
       return '<tr><td>'+esc(D.LOTS[k].nom)+'</td><td class="n">'+c.max[k]+'</td><td class="n">'+caps[k]+'</td><td class="n">'+rel[k]+'</td><td class="n"><b>'+(g[k]||0)+'</b></td><td class="n">'+fmt(vk)+'</td></tr>'; }).join('');
@@ -127,14 +134,69 @@ input,select{font:inherit;padding:7px 9px;border:1px solid #C9BFA6;border-radius
   }
   function ligneLot(l, manquant){
     const h = l.ts ? new Date(l.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : '';
-    return '<tr><td>'+esc(h)+'</td><td><b>'+esc(l.code)+'</b></td><td>'+esc(l.num)+'</td><td>'+esc(l.nom)+'</td><td>'+esc(D.nomLot(l.cat, l.v))+'</td>'
+    const qui = o=>esc(((o||{}).prenom||'')+' '+((o||{}).nom||'')).trim();
+    const amb = l.ami ? '<div class="amb">🤝 Utilisé par l\'ami <b>N° '+esc(l.ami.num)+' '+esc(l.ami.nom||'')+'</b></div>'
+      : l.offert ? '<div class="amb">🎁 Offert à <b>'+qui(l.offert)+'</b> · '+esc(l.offert.tel||'')+' — nouveau client</div>'
+      : l.cat==='cafe' ? '<div class="amb">Parrainage'+(l.pour ? ' de '+qui(l.pour)+(l.pour.num?' (N° '+esc(l.pour.num)+')':'') : '')+(l.cafe ? ' · servi : '+esc(l.cafe) : '')+'</div>' : '';
+    return '<tr><td>'+esc(h)+'</td><td><b>'+esc(l.code)+'</b></td><td>'+esc(l.num)+'</td><td>'+esc(l.nom)+'</td><td>'+esc(D.nomLot(l.cat, l.v))+amb+'</td>'
       + '<td>'+(l.utilise ? '<span class="badge ut">✓ Utilisé '+esc(l.utiliseLe ? new Date(l.utiliseLe).toLocaleDateString('fr-FR') : '')+'</span>' : '<span class="badge au">À utiliser</span>')+'</td>'
-      + '<td>'+(manquant ? '<button class="sec" data-repare="'+esc(l.code)+'" data-l=\''+esc(JSON.stringify(l))+'\'>Réparer</button>' : l.utilise ? '<button class="sec" data-annule="'+esc(l.code)+'">Annuler</button>' : '<button class="ok" data-utilise="'+esc(l.code)+'">✓ Utilisé</button>')+'</td></tr>';
+      + '<td>'+(manquant ? '<button class="sec" data-repare="'+esc(l.code)+'" data-l=\''+esc(JSON.stringify(l))+'\'>Réparer</button>' : l.utilise ? '<button class="sec" data-annule="'+esc(l.code)+'">Annuler</button>' : l.offert ? '<button class="ok" data-utilise="'+esc(l.code)+'">✓ Utilisé par l\'ami…</button>' : '<button class="ok" data-utilise="'+esc(l.code)+'">'+(l.cat==='cafe' ? '✓ Café servi' : '✓ Utilisé')+'</button>')+'</td></tr>';
   }
   function brancher(z){
-    z.querySelectorAll('[data-utilise]').forEach(b=>b.addEventListener('click', ()=>{ if(confirm('Marquer le lot '+b.dataset.utilise+' comme utilisé ?')) db.ref(N('dimanche_gagnant_lots')+'/'+b.dataset.utilise).update({ utilise:true, utiliseLe:Date.now() }).then(chercherSiBesoin); }));
-    z.querySelectorAll('[data-annule]').forEach(b=>b.addEventListener('click', ()=>{ if(confirm('Remettre le lot '+b.dataset.annule+' « à utiliser » ?')) db.ref(N('dimanche_gagnant_lots')+'/'+b.dataset.annule).update({ utilise:false, utiliseLe:null }).then(chercherSiBesoin); }));
+    z.querySelectorAll('[data-utilise]').forEach(b=>b.addEventListener('click', ()=>utiliser(b.dataset.utilise)));
+    z.querySelectorAll('[data-annule]').forEach(b=>b.addEventListener('click', ()=>annuler(b.dataset.annule)));
     z.querySelectorAll('[data-repare]').forEach(b=>b.addEventListener('click', ()=>{ const l = JSON.parse(b.dataset.l); db.ref(N('dimanche_gagnant_lots')+'/'+l.code).set({ code:l.code, num:Number(l.num), nom:l.nom||'', cat:l.cat, v:l.v||'', date:$('j-date').value, ts:l.ts||Date.now(), utilise:false }); }));
+  }
+  // ══ (01/12/2026) AMBASSADEUR : lot offert à un ami (nouveau client) ══
+  const refLot = c=>db.ref(N('dimanche_gagnant_lots')+'/'+c), refPar = n=>db.ref(N('dimanche_gagnant_parrainages')+'/'+n);
+  const apres = ()=>{ chercherSiBesoin(); rendreParrains(); };
+  async function utiliser(code){
+    const l = (await refLot(code).once('value')).val();
+    if(!l){ alert('Lot '+code+' introuvable.'); return; }
+    if(l.utilise){ alert('Ce lot est déjà utilisé.'); return; }
+    if(!l.offert){ if(confirm((l.cat==='cafe' ? 'Café offert '+code+' : marquer comme servi ?' : 'Marquer le lot '+code+' comme utilisé ?'))) refLot(code).update({ utilise:true, utiliseLe:Date.now() }).then(apres); return; }
+    const o = l.offert;
+    const saisie = prompt('🎁 Lot offert par '+l.nom+' (N° '+l.num+') à '+o.prenom+' '+o.nom+' ('+o.tel+').\n\nCréez d\'abord la fiche de l\'ami dans l\'application (nouveau client), puis saisissez ici SON N° d\'inscription :');
+    if(saisie===null) return;
+    const n = parseInt(String(saisie).replace(/\D/g,''), 10);
+    if(!n){ alert('N° invalide.'); return; }
+    if(n===Number(l.num)){ alert('C\'est le N° de l\'ambassadeur : le lot doit être utilisé par l\'ami.'); return; }
+    let fiche = null; try{ fiche = (await db.ref('base_etudiants_complete/'+n).once('value')).val(); }catch(e){}
+    if(!fiche){ alert('Fiche N° '+n+' introuvable. Vérifiez que l\'application a bien enregistré la fiche (connexion Internet), puis réessayez.'); return; }
+    const nomAmi = ((fiche.prenom||'')+' '+String(fiche.nom||'').toUpperCase()).trim();
+    if(!D.estNouveauClient(fiche, l.date)){ alert('Refusé : '+nomAmi+' (N° '+n+') n\'est pas un nouveau client (fiche créée le '+(String(fiche.dateInscription||'?').slice(0,10).split('-').reverse().join('/'))+', avant le lot du '+String(l.date).split('-').reverse().join('/')+').\n\nLe lot ne peut être offert qu\'à quelqu\'un qui ne connaît pas encore Hippo.'); return; }
+    if((await refPar(n).once('value')).val()){ alert('Refusé : '+nomAmi+' (N° '+n+') a déjà été parrainé(e) une fois.'); return; }
+    if(!confirm('Confirmer ?\n\n• '+nomAmi+' (N° '+n+') utilise le lot « '+D.nomLot(l.cat, l.v)+' » offert par '+l.nom+'.\n• '+l.nom+' reçoit un café offert par Hippie (à choisir dans son espace étudiant).\n• Au 1er abonnement longue durée de '+nomAmi+', l\'application créditera 10 % (max '+D.PARRAIN.plafond+' DT) en fidélité à '+l.nom+'.')) return;
+    const now = Date.now(), T = D.dateLoc(now);
+    let cc = D.code(); for(let i=0;i<5 && (await refLot(cc).once('value')).val();i++) cc = D.code();
+    const par = { ami:n, amiNom:nomAmi, ambassadeur:Number(l.num), ambNom:l.nom||'', code:l.code, lot:D.nomLot(l.cat, l.v), date:T, ts:now, cafe:cc, bonusVerse:false };
+    const rp = await refPar(n).transaction(p=>p ? undefined : par);
+    if(!rp.committed){ alert('Refusé : cet ami a déjà été parrainé.'); return; }
+    const rl = await refLot(code).transaction(x=>{ if(!x || x.utilise || x.ami) return; x.utilise = true; x.utiliseLe = now; x.ami = { num:n, nom:nomAmi }; x.cafeCode = cc; return x; });
+    if(!rl.committed){ await refPar(n).remove(); alert('Le lot vient d\'être modifié ailleurs : rien n\'a été fait.'); return; }
+    await refLot(cc).set({ code:cc, num:Number(l.num), nom:l.nom||'', cat:'cafe', v:'', date:T, ts:now, utilise:false, origine:l.code, pour:{ prenom:fiche.prenom||o.prenom||'', nom:fiche.nom||o.nom||'', num:n } });
+    alert('✓ Lot utilisé par '+nomAmi+'.\n☕ '+l.nom+' a reçu son café offert (bon '+cc+') : il le choisit dans son espace étudiant.');
+    apres();
+  }
+  async function annuler(code){
+    const l = (await refLot(code).once('value')).val(); if(!l) return;
+    if(!l.ami){ if(confirm('Remettre le lot '+code+' « à utiliser » ?')) refLot(code).update({ utilise:false, utiliseLe:null }).then(apres); return; }
+    const p = (await refPar(l.ami.num).once('value')).val();
+    if(p && p.bonusVerse){ alert('Impossible : le bonus parrainage a déjà été versé à '+l.nom+'.'); return; }
+    const caf = l.cafeCode ? (await refLot(l.cafeCode).once('value')).val() : null;
+    if(!confirm('Annuler l\'utilisation par '+l.ami.nom+' (N° '+l.ami.num+') ?\nLe parrainage est supprimé'+(caf && !caf.utilise ? ' ainsi que le café offert (pas encore servi)' : caf ? ' (le café a déjà été servi : il reste acquis)' : '')+'. Le lot redevient « offert à '+((l.offert||{}).prenom||'l\'ami')+' ».')) return;
+    await refPar(l.ami.num).remove();
+    if(caf && !caf.utilise) await refLot(l.cafeCode).remove();
+    await refLot(code).update({ utilise:false, utiliseLe:null, ami:null, cafeCode:null });
+    apres();
+  }
+  async function rendreParrains(){
+    if(!db) return; const z = $('p-tab'); if(!z) return;
+    let v = null; try{ v = (await db.ref(N('dimanche_gagnant_parrainages')).once('value')).val(); }catch(e){}
+    const L = Object.values(v||{}).sort((a,b)=>(b.ts||0)-(a.ts||0));
+    z.innerHTML = L.length ? L.map(p=>'<tr><td>'+esc(String(p.date||'').split('-').reverse().join('/'))+'</td><td><b>N° '+esc(p.ambassadeur)+'</b> '+esc(p.ambNom)+'</td><td><b>N° '+esc(p.ami)+'</b> '+esc(p.amiNom)+'</td><td>'+esc(p.lot)+'<div class="amb">'+esc(p.code)+'</div></td>'
+      + '<td>'+(p.bonusVerse ? '<span class="badge on">+'+esc(Number(p.bonus||0).toFixed(3))+' DT le '+esc(String(p.bonusLe||'').split('-').reverse().join('/'))+'</span><div class="amb">'+esc(p.bonusFormule||'')+'</div>' : '<span class="badge au">En attente de son 1er abonnement</span>')+'</td></tr>').join('')
+      : '<tr><td class="dim">Aucun parrainage pour l\'instant.</td></tr>';
   }
   let derniereQ = '';
   async function chercher(){
