@@ -78,14 +78,14 @@ input,select{font:inherit;padding:7px 9px;border:1px solid #C9BFA6;border-radius
 (function(){
   const CONFIG = { apiKey:"AIzaSyD1UAodYE2HzrwvNiCS005bpcmuxlplBRw", authDomain:"hippocrate-dk.firebaseapp.com", databaseURL:"https://hippocrate-dk-default-rtdb.firebaseio.com",
     projectId:"hippocrate-dk", storageBucket:"hippocrate-dk.firebasestorage.app", messagingSenderId:"128544353242", appId:"1:128544353242:web:908fb41ed08533afc82ee3" };
-  const EMPREINTE = '393f5ca19a5f618a086a69eb4136c6091a3a58da083af5c66b96b6cac377628d';
+  const EMPREINTES = ['393f5ca19a5f618a086a69eb4136c6091a3a58da083af5c66b96b6cac377628d', '81c98cf2f04161ff7e8d7cce21bb30f3e9a4bd17dfd2ac06e6eab5a1580c6df8', 'b411f5562eeb832ddd9d7d09961a24f293270e58851b8ea1935e70052495e4f7'];   // (06/12) codes admin acceptés
   const D = window.HippoDG, $ = id=>document.getElementById(id);
   const esc = v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const VAL = { h2:()=>4, jr:v=>v==='DJ'?7:v==='SOIR'?5:9, sem:v=>v==='DJ'?21:24.5, f7:()=>22.4, f14:()=>39.2, mois:()=>66.6 };
   const fmt = n=>(Math.round(n*10)/10).toLocaleString('fr-FR')+' DT';
   let db = null, cfgB = null, ecoutes = [], donnees = {};
   async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
-  async function entrer(code){ if(await sha('hcc-dg-admin|'+String(code||'').trim().toUpperCase()) !== EMPREINTE){ $('g-err').textContent = 'Code incorrect.'; return; }
+  async function entrer(code){ if(!EMPREINTES.includes(await sha('hcc-dg-admin|'+String(code||'').trim().toUpperCase()))){ $('g-err').textContent = 'Code incorrect.'; return; }
     try{ sessionStorage.setItem('hcc_dg_admin', '1'); }catch(e){} $('gate').classList.add('hide'); $('app').classList.remove('hide'); demarrer(); }
   $('g-ok').addEventListener('click', ()=>entrer($('g-code').value)); $('g-code').addEventListener('keydown', e=>{ if(e.key==='Enter') entrer($('g-code').value); });
   function initFB(){ if(!firebase.apps.length) firebase.initializeApp(CONFIG); return firebase.auth().signInAnonymously().catch(()=>{}).then(()=>{ db = firebase.database(); }); }
