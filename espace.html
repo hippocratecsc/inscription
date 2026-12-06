@@ -36,6 +36,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 .tuile[aria-pressed="true"]{background:rgba(93,202,165,.25);border-color:var(--mint)}
 .tuile-l{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 10px;background:rgba(242,181,68,.10);border-color:rgba(242,181,68,.4)}
 .tuile-l i{display:inline;font-size:22px;margin:0}
+.dgr{margin:0 0 12px;padding:12px 14px;border-radius:14px;border:2px solid var(--saffron);background:linear-gradient(135deg,rgba(242,181,68,.18),rgba(19,163,168,.16));color:var(--cream);font-size:14px;line-height:1.45}.dgr .dgr-l{font-size:15.5px}.dgr .dgr-l b{color:var(--saffron)}.dgr .dgr-s b{color:var(--saffron)}.dgr .dgr-cr{font-size:46px;font-weight:900;text-align:center;color:var(--saffron);font-variant-numeric:tabular-nums;line-height:1.1;margin:4px 0 0}.dgr .dgr-ok{margin-top:6px;font-size:13px;color:#7FE0C0}
 .rappel-cr{margin:0 0 12px;padding:11px 13px;border-radius:12px;border:2px solid var(--saffron);background:rgba(242,181,68,.12);color:var(--cream);font-size:14px;line-height:1.45;animation:crBlink 1.6s ease-in-out infinite}.rappel-cr b{color:var(--saffron)}@keyframes crBlink{50%{background:rgba(242,181,68,.32)}}@media (prefers-reduced-motion:reduce){.rappel-cr{animation:none}}.pay button[disabled]{opacity:.4;cursor:not-allowed}
 .tuile-l[aria-pressed="true"]{background:rgba(242,181,68,.22);border-color:var(--saffron)}
 .tuile-dg{background:linear-gradient(90deg,rgba(232,102,74,.22),rgba(242,181,68,.22));border-color:rgba(242,181,68,.55)}
@@ -188,6 +189,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
   <section id="v-menu" class="hide">
     <div class="qui"><span>👤 <b id="q-nom"></b> · N°<span id="q-num"></span></span><button class="lien" style="margin:0;padding:0" id="b-sortir">Ce n'est pas moi</button></div>
     <div id="z-rappel-cr" class="rappel-cr hide" role="status"></div>
+    <div id="z-dgr" class="dgr hide" role="status"></div>
     <div id="z-club" class="hide"></div>
     <div class="tuiles">
       <button class="tuile" id="t-acces"><i>🎫</i>Mon accès<br>aujourd'hui</button>
@@ -339,6 +341,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
     ['t-acces','t-buv','t-recl','t-frt','t-infos','t-dg'].forEach(t=>$(t).setAttribute('aria-pressed','false'));
     try{ rappelInfos(); }catch(e){}
     try{ proposerConfirmationClub(); }catch(e){}
+    try{ dgrPresent = false; dgrJoue = false; dgrRendre(); dgrVerifier(); }catch(e){}
   }
   // Reprise de session mémorisée
   (async ()=>{
@@ -1043,6 +1046,97 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
   (function(){ try{ const f = DG.fenetre(Date.now(), DG.CFG_DEF), t = $('t-dg');
     if(f.ouverte || DG_TEST) t.innerHTML = '<i>🎰</i>Dimanche gagnant <b class="dg-live">EN DIRECT</b>';
     else if(f.avant) t.innerHTML = '<i>🎰</i>Dimanche gagnant <b class="dg-live" style="background:#F2B544;color:#0B3A45">17 h</b>'; }catch(e){} })();
+
+  // ══ (06/12/2026) RAPPEL DU DIMANCHE GAGNANT SUR LE TÉLÉPHONE DES PRÉSENTS DU JOUR ══
+  // Le dimanche avant 18 h, un étudiant présent (presents/<jour>, pas sorti) voit en haut de son espace le temps
+  // restant avant le grand tirage, et peut activer « Me rappeler à 17 h » : notification + vibration + bip à 16 h 55
+  // et à 17 h (tant que la page reste ouverte, même en arrière-plan sur la plupart des téléphones).
+  // Test : ?dgr_test=16:54:50 (heure simulée)
+  const DGR_T = location.search.match(/[?&]dgr_test=(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  const DGR_DEC = DGR_T ? (()=>{ const d = new Date(); d.setHours(+DGR_T[1], +DGR_T[2], +(DGR_T[3]||0), 0); return d.getTime() - Date.now(); })() : 0;
+  const dgrNow = ()=>dgMaintenant() + DGR_DEC;
+  let dgrCfg = null, dgrPresent = false, dgrJoue = false, dgrPour = '', dgrActx = null, dgrSw = null;
+  const dgrEtat = T=>ls.get('hcc_dg_rappel_'+T) || {};
+  const dgrSauver = (T, o)=>ls.set('hcc_dg_rappel_'+T, Object.assign(dgrEtat(T), o));
+  try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw_espace.js').then(r=>{ dgrSw = r; }).catch(()=>{}); }catch(e){}
+  function dgrDimanche(){ const d = new Date(dgrNow()); return d.getDay()===0 || !!DGR_T; }
+  async function dgrVerifier(){
+    if(!moi || !dgrDimanche()){ dgrRendre(); return; }
+    const n = moi.n, T = DG.dateLoc(dgrNow());
+    try{
+      await pret();
+      if(!dgrCfg) dgrCfg = DG.cfg(await lire('dimanche_gagnant_config').catch(()=>null));
+      const [p, s, j] = await Promise.all([ lire('presents/'+T+'/'+n).catch(()=>null), lire('sorties/'+T+'/'+n).catch(()=>null),
+        lire(dgN('dimanche_gagnant')+'/'+T+'/joueurs/'+n).catch(()=>null) ]);
+      if(!moi || moi.n!==n) return;
+      dgrPresent = !!p && !s; dgrJoue = !!j && !(dgrCfg.rejeu===T && j.res==='perdu'); dgrPour = n+'|'+T;
+    }catch(e){}
+    dgrRendre();
+  }
+  function dgrBip(){
+    try{ const a = dgrActx || (dgrActx = new (window.AudioContext||window.webkitAudioContext)()); if(a.state==='suspended') a.resume();
+      [0, .28, .56].forEach((t, i)=>{ const o = a.createOscillator(), g = a.createGain(); o.frequency.value = i===2 ? 1320 : 880; o.connect(g); g.connect(a.destination);
+        g.gain.setValueAtTime(.0001, a.currentTime+t); g.gain.exponentialRampToValueAtTime(.4, a.currentTime+t+.02); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime+t+.24);
+        o.start(a.currentTime+t); o.stop(a.currentTime+t+.26); }); }catch(e){}
+  }
+  async function dgrNotifier(titre, corps){
+    try{ if(navigator.vibrate) navigator.vibrate([400,150,400,150,700]); }catch(e){}
+    dgrBip();
+    if(!('Notification' in window) || Notification.permission!=='granted') return;
+    const o = { body:corps, tag:'hcc-dg', renotify:true, requireInteraction:true, vibrate:[400,150,400,150,700], data:{ url:'espace.html#dg' } };
+    try{ const r = dgrSw || (navigator.serviceWorker && await navigator.serviceWorker.getRegistration()); if(r){ await r.showNotification(titre, o); return; } }catch(e){}
+    try{ const nt = new Notification(titre, o); nt.onclick = ()=>{ try{ window.focus(); }catch(e){} dgrOuvrir(); nt.close(); }; }catch(e){}
+  }
+  function dgrOuvrir(){ try{ activerTuile('t-dg'); arreterCamera(); ouvrirDimanche(); $('z-dg').scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){} }
+  async function dgrActiver(){
+    const T = DG.dateLoc(dgrNow());
+    try{ dgrActx = dgrActx || new (window.AudioContext||window.webkitAudioContext)(); dgrActx.resume(); }catch(e){}   // débloque le son (geste de l'utilisateur)
+    let perm = 'Notification' in window ? Notification.permission : 'absent';
+    try{ if(perm==='default') perm = await Notification.requestPermission(); }catch(e){}
+    dgrSauver(T, { actif:true });
+    try{ if(navigator.vibrate) navigator.vibrate(120); }catch(e){}
+    dgrRendre(perm==='granted' ? '' : 'Les notifications sont bloquées sur ce téléphone : garde cette page ouverte, elle sonnera et vibrera à 16 h 55 et à 17 h.');
+  }
+  function dgrDuree(s){ const m = Math.ceil(s/60), h = Math.floor(m/60), r = m%60; return h ? h+' h'+(r ? ' '+String(r).padStart(2,'0') : '') : m+' min'; }
+  let dgrNote = '';
+  function dgrRendre(note){
+    if(note!==undefined) dgrNote = note;
+    const z = $('z-dgr'); if(!z) return;
+    const cache = ()=>{ if(!z.classList.contains('hide')){ z.classList.add('hide'); z.innerHTML = ''; } };
+    if(!moi || !dgrCfg || !dgrPresent || dgrPour.split('|')[0]!==String(moi.n) || (!dgrCfg.actif && !DG_TEST) || !dgrDimanche()) return cache();
+    const now = dgrNow(), d = new Date(now), T = DG.dateLoc(now);
+    const h = d.getHours() + d.getMinutes()/60 + d.getSeconds()/3600;
+    const avant = h < dgrCfg.debut, ouverte = h >= dgrCfg.debut && h < dgrCfg.fin;
+    if((!avant && !ouverte) || dgrJoue) return cache();
+    const deb = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(dgrCfg.debut), Math.round(dgrCfg.debut%1*60), 0).getTime();
+    const s = Math.max(0, Math.ceil((deb - now)/1000)), et = dgrEtat(T);
+    // Alertes (une seule fois chacune par dimanche)
+    if(et.actif && avant && s<=300 && !et.a5){ dgrSauver(T, { a5:true }); if(s>60) dgrNotifier('🎰 Dimanche gagnant dans 5 minutes !', 'Reste au club : le grand tirage commence à 17 h. Prépare ton espace étudiant.'); }
+    if(ouverte && !et.go && (et.actif || h < dgrCfg.debut + 1/60)){ dgrSauver(T, { go:true }); if(et.actif) dgrNotifier('🎰 C\'est parti !', 'Le Dimanche gagnant est ouvert : lance la Machine Hippo maintenant (un seul essai).'); }
+    let html;
+    if(ouverte){
+      html = '<div class="dgr-l">🟢 <b>C\'est parti !</b> Le Dimanche gagnant est ouvert jusqu\'à '+Math.floor(dgrCfg.fin)+' h.</div>'
+        + '<button class="btn" id="dgr-go" style="margin:8px 0 0">🎰 Lancer la machine</button>';
+    } else {
+      const fin = s<=300;
+      html = '<div class="dgr-l">🎰 <b>Dimanche gagnant</b> · grand tirage à '+Math.floor(dgrCfg.debut)+' h</div>'
+        + (fin ? '<div class="dgr-cr">'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+'</div><div class="dgr-s">Ne pars pas : plus que '+s+' seconde'+(s>1?'s':'')+' !</div>'
+               : '<div class="dgr-s">Tu es présent(e) aujourd\'hui : tu peux jouer ! Plus que <b>'+dgrDuree(s)+'</b>. Reste au club jusqu\'à 17 h.</div>')
+        + (et.actif ? '<div class="dgr-ok">🔔 Rappel activé : garde cette page ouverte (même en arrière-plan).</div>'
+                    : '<button class="btn" id="dgr-on" style="margin:8px 0 0">🔔 Me rappeler à 16 h 55 et à 17 h</button>')
+        + (dgrNote ? '<div class="dgr-s" style="margin-top:6px">'+esc(dgrNote)+'</div>' : '');
+    }
+    const cle = (ouverte?'o':'a')+(et.actif?1:0)+(s<=300?1:0)+dgrNote;
+    if(z.dataset.cle===cle && !z.classList.contains('hide')){ const c = z.querySelector('.dgr-cr'); if(c) c.textContent = String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+      const ss = z.querySelector('.dgr-s'); if(ss && !ouverte) ss.innerHTML = s<=300 ? 'Ne pars pas : plus que '+s+' seconde'+(s>1?'s':'')+' !' : 'Tu es présent(e) aujourd\'hui : tu peux jouer ! Plus que <b>'+dgrDuree(s)+'</b>. Reste au club jusqu\'à 17 h.'; return; }
+    z.dataset.cle = cle; z.innerHTML = html; z.classList.remove('hide');
+    const bo = $('dgr-on'); if(bo) bo.addEventListener('click', dgrActiver);
+    const bg = $('dgr-go'); if(bg) bg.addEventListener('click', dgrOuvrir);
+  }
+  setInterval(()=>{ try{ if(dgrDimanche()) dgrRendre(); }catch(e){} }, 1000);
+  setInterval(()=>{ try{ dgrVerifier(); }catch(e){} }, 120000);
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') try{ dgrVerifier(); }catch(e){} });
+  if(/#dg\b/.test(location.hash)) setTimeout(()=>{ if(moi) dgrOuvrir(); }, 2500);
 
   // ══ (21/11/2026) COMMANDE DE FOURNITURES — code-barres (caméra ou saisie) + quantité ══
   // L'étudiant n'a pas la liste des articles : il scanne ou tape le code. L'accueil confirme, encaisse et remet.

@@ -444,7 +444,8 @@ window.hccDireFully = function(t){
     try{
       if(!txt) return;
       const f = document.getElementById('fete'); if(f && f.classList.contains('vis')) return;
-      const ch = document.getElementById('chut'); if(ch && ch.classList.contains('vis') && !(o && o.chut)) return;   // pendant « Tout doux », seule Hippie de la scène parle
+      const ch = document.getElementById('chut'); if(ch && ch.classList.contains('vis') && !(o && o.chut)) return;
+      const dgv = document.getElementById('dgr'); if(dgv && dgv.classList.contains('vis') && !(o && o.dgr)) return;   // (06/12) pendant les rappels du Dimanche gagnant   // pendant « Tout doux », seule Hippie de la scène parle
       const t = String(txt).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'').replace(/\s+/g,' ').trim(); if(!t) return;
       const rec = window.HCC_VOIX && window.HCC_VOIX[t];
       if(rec){
@@ -708,6 +709,7 @@ window.hccDireFully = function(t){
   function afficherChut(){
     const fete = document.getElementById('fete');
     if(nuit || (fete && fete.classList.contains('vis')) || document.visibilityState==='hidden') return false;
+    { const dgv = document.getElementById('dgr'); if(dgv && dgv.classList.contains('vis')) return false; }
     const scene = (iChut++ % 2) ? 'terrasse' : 'salles';
     chut.innerHTML = '<style>@keyframes aBulle2{0%{opacity:0;transform:translateY(16px) scale(.8)}12%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}</style>'
       + (scene==='salles' ? sceneSalles() : sceneTerrasse());
@@ -762,7 +764,8 @@ window.hccDireFully = function(t){
       const sv = setInterval(()=>{                               // pause pendant la fête de bienvenue / « Tout doux » / la nuit
         if(nuit){ fin(); return; }
         const f = document.getElementById('fete'), ch = document.getElementById('chut');
-        const occupe = (f && f.classList.contains('vis')) || (ch && ch.classList.contains('vis'));
+        const dgv = document.getElementById('dgr');
+        const occupe = (f && f.classList.contains('vis')) || (ch && ch.classList.contains('vis')) || (dgv && dgv.classList.contains('vis'));
         if(occupe && !v.paused){ v.pause(); nous = true; }
         else if(!occupe && nous){ nous = false; v.play().catch(()=>{}); }
       }, 400);
@@ -839,6 +842,122 @@ window.hccDireFully = function(t){
       await attendre(pages.length===1 ? 16000 : 15000);
     }
   }
+  // ══ (06/12/2026) RAPPELS DU DIMANCHE GAGNANT (grand tirage à 17 h) ══
+  // Chaque dimanche : rappel plein écran toutes les 30 min (à h00 et h30) jusqu'à 16 h ; de 16 h à 16 h 55,
+  // pastille permanente « tirage dans X min » + rappel toutes les 5 min ; à 16 h 55, compte à rebours de
+  // 300 secondes ; à 17 h, « C'est parti ! » ; de 17 h à 18 h, pastille « Jouez maintenant ».
+  // Vidéos, démo et voix de Hippie se mettent en pause pendant les rappels. Test : ?test_dgr=16:54:50
+  const DGR_TEST = (location.search.match(/[?&]test_dgr=(\d{1,2}):(\d{2})(?::(\d{2}))?/) || null);
+  const DGR_DECAL = DGR_TEST ? (()=>{ const d = new Date(); d.setHours(+DGR_TEST[1], +DGR_TEST[2], +(DGR_TEST[3]||0), 0); return d.getTime() - Date.now(); })() : 0;
+  const dgrMaintenant = ()=>new Date(Date.now() + DGR_DECAL);
+  const dgr = document.createElement('div'); dgr.id = 'dgr'; document.body.appendChild(dgr);
+  const dgrPas = document.createElement('div'); dgrPas.id = 'dgr-pastille'; document.body.appendChild(dgrPas);
+  const dgrCss = document.createElement('style');
+  dgrCss.textContent = '#dgr{position:fixed;inset:0;z-index:2147483000;display:none;opacity:0;transition:opacity .6s;background:#0A353D;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#F6F1E4;overflow:hidden}'
+    + '#dgr.vis{display:block}#dgr.on{opacity:1}'
+    + '#dgr .sc{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;overflow:hidden;background:radial-gradient(circle at 30% 40%,#0E5F6B 0,#0A353D 62%)}'
+    + '#dgr .bd{position:absolute;left:0;right:0;top:0;height:16px;background:#F2B544}'
+    + '#dgr .tt{position:absolute;left:110px;top:90px;font-size:44px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#F2B544}'
+    + '#dgr .gros{position:absolute;left:110px;top:200px;width:1180px;font-size:150px;line-height:1.02;font-weight:900}'
+    + '#dgr .gros em{font-style:normal;color:#F2B544;font-variant-numeric:tabular-nums}'
+    + '#dgr .sous{position:absolute;left:110px;top:640px;width:1150px;font-size:46px;line-height:1.3;font-weight:700;color:rgba(246,241,228,.92)}'
+    + '#dgr .sous b{color:#5DCAA5}#dgr .gros.go{font-size:104px}#dgr .gros.go+.sous{top:620px}'
+    + '#dgr .hpd{position:absolute;right:120px;bottom:20px;width:330px;height:660px}#dgr .hpd svg{width:100%;height:100%}'
+    + '#dgr .bul{position:absolute;right:330px;top:290px;max-width:420px;background:#F6F1E4;color:#14282C;border-radius:28px;padding:22px 30px;font-size:36px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3)}'
+    + '#dgr .cr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}'
+    + '#dgr .cr .tt{position:static;margin-bottom:10px}'
+    + '#dgr .anneau{position:relative;width:640px;height:640px}#dgr .anneau svg{position:absolute;inset:0;transform:rotate(-90deg)}'
+    + '#dgr .anneau .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:230px;font-weight:900;font-variant-numeric:tabular-nums;color:#F6F1E4;letter-spacing:-.02em}'
+    + '#dgr .cr .mm{font-size:64px;font-weight:800;color:#F2B544;font-variant-numeric:tabular-nums;margin-top:10px}'
+    + '#dgr .cr .lg{font-size:40px;font-weight:700;color:rgba(246,241,228,.9);margin-top:8px}'
+    + '#dgr.alerte .anneau .n{color:#FF6B5B;animation:dgrBat 1s infinite}'
+    + '@keyframes dgrBat{0%{transform:scale(1)}15%{transform:scale(1.12)}100%{transform:scale(1)}}'
+    + '#dgr-pastille{position:fixed;right:2.2vw;top:2.6vh;z-index:2147481000;display:none;padding:1.1vh 1.6vw;border-radius:999px;background:#F2B544;color:#14282C;font:800 2.6vh system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 .6vh 2vh rgba(0,0,0,.35);font-variant-numeric:tabular-nums}'
+    + '#dgr-pastille.vert{background:#2E9E6B;color:#fff}';
+  document.head.appendChild(dgrCss);
+  let dgrMode = '', dgrFin = 0, dgrVideoPausee = false, dgrDernier = '';
+  const dgrDemo = m=>{ try{ const fr = document.getElementById('d-if'); if(fr && fr.src && fr.src.indexOf('demo.html')>=0) fr.contentWindow.postMessage(m, '*'); }catch(e){} };
+  function dgrDuree(min){ const h = Math.floor(min/60), m = min%60; return h ? h+' h'+(m ? ' '+p2(m)+' min' : '') : m+' min'; }
+  function dgrDureeDite(min){ const h = Math.floor(min/60), m = min%60; return (h ? h+(h>1?' heures':' heure')+(m?' et ':'') : '') + (m ? m+' minute'+(m>1?'s':'') : ''); }
+  function dgrEchelle(){ const sc = dgr.querySelector('.sc'); if(sc) sc.style.transform = 'translate(-50%,-50%) scale('+Math.min(innerWidth/1920, innerHeight/1080)+')'; }
+  function dgrMontrer(html, mode, finMs){
+    dgr.innerHTML = '<div class="sc"><div class="bd"></div>'+html+'</div>'; dgrEchelle();
+    dgrMode = mode; dgrFin = finMs || 0;
+    if(mode!=='compte') dgr.classList.remove('alerte');
+    if(!dgr.classList.contains('vis')){
+      const v = $('v-5ans'); if(v && !v.paused){ try{ v.pause(); dgrVideoPausee = true; }catch(e){} }
+      try{ if(_aud) _aud.pause(); }catch(e){} try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+      dgr.classList.add('vis'); void dgr.offsetWidth; dgr.classList.add('on');
+    }
+  }
+  function dgrCacher(){
+    if(!dgr.classList.contains('vis')) return;
+    dgrMode = ''; dgr.classList.remove('on', 'alerte');
+    setTimeout(()=>{ if(!dgrMode){ dgr.classList.remove('vis'); dgr.innerHTML = ''; } }, 700);
+    if(dgrVideoPausee){ dgrVideoPausee = false; const v = $('v-5ans'); try{ if(v && v.getAttribute('src')) v.play().catch(()=>{}); }catch(e){} }
+    dgrDemo('hcc-fete-reprise');
+  }
+  function dgrRappel(min, dernier){
+    const txt = dernier ? 'Dernière ligne droite !' : 'C\'est aujourd\'hui !';
+    dgrMontrer('<div class="tt">🎰 Dimanche gagnant · grand tirage à 17 h</div>'
+      + '<div class="gros">Plus que<br><em>'+dgrDuree(min)+'</em></div>'
+      + '<div class="sous">Tu es au club aujourd\'hui ? Tu peux jouer :<br><b>📱 depuis « Mon espace » sur ton téléphone</b>, de 17 h à 18 h.</div>'
+      + '<div class="bul">'+txt+'</div><div class="hpd">'+svgHippie()+'</div>', 'rappel', Date.now() + 25000);
+    setTimeout(()=>direHippie('Dimanche gagnant : plus que '+dgrDureeDite(min)+' avant le grand tirage de 17 heures ! Prépare ton téléphone.', {dgr:1}), 900);
+  }
+  function dgrCompte(s){
+    const R = 290, C = 2*Math.PI*R, off = C*(1 - s/300);
+    const html = '<div class="cr"><div class="tt">🎰 Grand tirage du Dimanche gagnant</div>'
+      + '<div class="anneau"><svg viewBox="0 0 640 640"><circle cx="320" cy="320" r="'+R+'" fill="none" stroke="rgba(246,241,228,.14)" stroke-width="34"/>'
+      + '<circle cx="320" cy="320" r="'+R+'" fill="none" stroke="'+(s<=10?'#FF6B5B':'#F2B544')+'" stroke-width="34" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/></svg>'
+      + '<div class="n">'+s+'</div></div>'
+      + '<div class="mm">'+p2(Math.floor(s/60))+':'+p2(s%60)+'</div>'
+      + '<div class="lg">secondes avant 17 h · ouvre « Mon espace » sur ton téléphone 📱</div></div>';
+    if(dgrMode!=='compte'){ dgrMontrer(html, 'compte'); }
+    else { const sc = dgr.querySelector('.sc'); if(sc) sc.innerHTML = '<div class="bd"></div>'+html; }
+    dgr.classList.toggle('alerte', s<=10);
+  }
+  function dgrGo(){
+    dgrMontrer('<div class="tt">🎰 Dimanche gagnant</div>'
+      + '<div class="gros go"><em>C\'est parti !</em><br>Jouez maintenant</div>'
+      + '<div class="sous">📱 Ouvre <b>« Mon espace »</b> sur ton téléphone et lance la machine.<br>Jusqu\'à 18 h · réservé aux présents du jour.</div>'
+      + '<div class="bul">Bonne chance à tous !</div><div class="hpd">'+svgHippie()+'</div>', 'go', Date.now() + 60000);
+    setTimeout(()=>direHippie('C\'est parti ! Le Dimanche gagnant est ouvert. Ouvre ton espace étudiant et lance la machine. Bonne chance à tous !', {dgr:1}), 700);
+  }
+  function dgrTic(){
+    try{
+      const d = dgrMaintenant();
+      const dim = d.getDay()===0 || !!DGR_TEST;
+      if(!dim || nuit){ dgrPas.style.display = 'none'; if(dgrMode) dgrCacher(); return; }
+      const s17 = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate(), 17, 0, 0).getTime() - d.getTime())/1000);
+      const h = d.getHours(), mi = d.getMinutes(), cle = h+':'+mi;
+      // Pastille
+      if(s17 > 300 && s17 <= 3600){ dgrPas.className = ''; dgrPas.textContent = '🎰 Dimanche gagnant · tirage dans '+Math.ceil(s17/60)+' min'; dgrPas.style.display = 'block'; }
+      else if(s17 <= 0 && h < 18){ dgrPas.className = 'vert'; dgrPas.textContent = '🟢 Dimanche gagnant : jouez maintenant · jusqu\'à 18 h'; dgrPas.style.display = 'block'; }
+      else dgrPas.style.display = 'none';
+      // Compte à rebours final (16 h 55 → 17 h)
+      if(s17 > 0 && s17 <= 300){
+        dgrCompte(s17); dgrDemo('hcc-fete-pause');
+        if(s17===300 || s17===299) { if(dgrDernier!=='c300'){ dgrDernier = 'c300'; direHippie('Plus que cinq minutes avant le grand tirage du Dimanche gagnant !', {dgr:1}); } }
+        else if(s17===60 && dgrDernier!=='c60'){ dgrDernier = 'c60'; direHippie('Plus qu\'une minute !', {dgr:1}); }
+        else if(s17===10 && dgrDernier!=='c10'){ dgrDernier = 'c10'; direHippie('Dix secondes !', {dgr:1}); }
+        return;
+      }
+      if(dgrMode==='compte' && s17 <= 0){ dgrGo(); return; }
+      if(s17 <= 0 && s17 > -60 && !dgrMode && dgrDernier!=='go'){ dgrDernier = 'go'; dgrGo(); return; }
+      if(dgrMode==='go' || dgrMode==='rappel'){ dgrDemo('hcc-fete-pause'); if(Date.now() > dgrFin) dgrCacher(); return; }
+      if(dgrMode==='compte') dgrCacher();
+      // Rappels : toutes les 5 min pendant la dernière heure, toutes les 30 min avant
+      if(s17 > 300 && dgrDernier!==cle){
+        const min = Math.ceil(s17/60);
+        if(s17 <= 3600 && mi%5===0){ dgrDernier = cle; dgrRappel(min, true); }
+        else if(s17 > 3600 && (mi===0 || mi===30)){ dgrDernier = cle; dgrRappel(min, false); }
+      }
+    }catch(e){}
+  }
+  addEventListener('resize', dgrEchelle);
+  setInterval(dgrTic, 1000); setTimeout(dgrTic, 2000);
+
   async function boucle(){
     if(/[?&]test_5ans=1/.test(location.search)){ for(;;){ await video5ans(); await attendre(3000); } }
     if(/[?&]test_machine=1/.test(location.search)){ for(;;){ await videoMachine(); await attendre(3000); } }
@@ -1144,7 +1263,7 @@ window.hccDireFully = function(t){
 
   // ── (15/11) Mise à jour automatique : l'écran vérifie toutes les 5 min s'il y a une nouvelle
   // version sur GitHub et se recharge tout seul (jamais pendant une fête).
-  const VERSION_ECRAN = 'ecran-20261201-1200';
+  const VERSION_ECRAN = 'ecran-20261206-1400';
   setInterval(async ()=>{
     if(enCours || file.length) return;
     try{ const r = await fetch(location.pathname+'?v='+Date.now(), {cache:'no-store'}); if(!r.ok) return; const t = await r.text();
